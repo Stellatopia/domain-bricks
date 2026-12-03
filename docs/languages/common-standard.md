@@ -1,0 +1,5 @@
+# Common language standard
+
+Proposed Standard V0.1.
+
+Choose language/version/toolchain by approved use case, reuse, team/agent capability, runtime and measurement. Pin toolchain and dependencies, record exact build commands and license/security checks. Follow idiomatic naming, explicit public API/internal boundaries, cohesive modules, small interfaces, typed domain/transport contracts, structured errors and logs, validated runtime config, deterministic tests, scoped secrets and cancellation/cleanup. Dependency injection at composition root supports fake unit adapters and real-engine integration. Avoid global mutable state and hidden network/database operations. Keep generated artifacts reproducible; commit lock/checksum files as appropriate. Require formatter, lint, static analysis/type checks and tests in CI once toolchain is approved. Go and Python share business/error/contract semantics, not identical syntax or architecture. Versioned exceptions require approval. See [Go](go-standard.md), [Python](python-standard.md).

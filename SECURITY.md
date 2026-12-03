@@ -1,0 +1,3 @@
+# Security policy
+
+This project is at design/early-development stage. Supported release versions and response commitments will be documented when releases exist. For a suspected vulnerability, use the repository's private vulnerability reporting feature if enabled; otherwise request a private reporting channel from the maintainer without disclosing exploit details, credentials or personal information publicly. Include affected revision, impact, minimal synthetic reproduction and mitigation; coordinate disclosure with maintainers. Do not access unauthorized systems. Follow [security standard](docs/development-kit/security-standard.md). Private reporting availability has not been verified; public issue trackers are for non-sensitive reports.

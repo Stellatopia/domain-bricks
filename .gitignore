@@ -1,0 +1,17 @@
+# Local runtime and credentials (never ignore reviewed lockfiles or migrations)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage/
+dist/
+build/
+.local/
+runtime/

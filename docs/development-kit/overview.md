@@ -1,0 +1,7 @@
+# Development Kit V0.1
+
+Status: Proposed Standard, pending independent acceptance. Accepted direction: three delivery modes, independent products, explicit authority, MySQL-first, SDD/TDD, test integrity. Normative language MUST denotes a proposed mandatory rule on adoption; SHOULD is a default with documented exception; MAY is optional. Illustrative examples are unexecuted unless separately identified with exact execution evidence. Candidate tools are not frozen selections. No runtime or executable conformance suite is delivered in V0.1.
+
+Use this kit to create a module without waiting for a shared runtime: choose a delivery mode, write a module and entity design, define behavior and API/error/security contracts, write tests first, implement against actual dependencies, review and record evidence. Select simple CRUD for uncomplicated resource management and explicit commands for invariants and multi-object transitions. Follow [architecture](architecture-standard.md), [testing](testing-standard.md) and [conformance](conformance-standard.md). Per-product technology and language choices belong in their own specifications. General policy is versioned in this kit; adopters pin an accepted revision and record exceptions, rather than maintaining incompatible copies.
+
+Read [index](../README.md) for all sections. The first reference candidate is Collaborative Community Management; examples are independent synthetic illustrations, not an approved schema or final product.

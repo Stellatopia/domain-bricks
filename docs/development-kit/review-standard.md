@@ -1,0 +1,7 @@
+# Review standard
+
+Proposed Standard V0.1.
+
+Routine gates: specification review, protected test baseline, risk-appropriate UT/component/contract/integration/E2E/security/concurrency/migration, deterministic CI, AI-assisted PR review and independent acceptance. Use exact commit and approved criteria. GitHub-hosted CI uses least permissions, reviewed pinned actions and isolated synthetic data; untrusted forks do not receive private credentials or private runner access. Rulesets, CodeQL and secret scanning are planned when eligibility and setup are verified. CodeRabbit first public pilot; Sourcery comparison; actual quality, cost, languages, permissions and privacy need pilot evidence.
+
+On-demand: user or authorized maintainer can request human, GPT, Claude Code/OpenCode/other harness, cross-model/cross-harness, architecture deep review or local reproduction on a specific PR/commit/module/repository. Harness and model/provider are separate; verify actual environment and access. Compare requirement fidelity, architecture, invariants, implementation, security, test integrity, style, maintainability and evidence reliability. Scope determines which reviewers are appropriate; extra review supplements routine gates. Record findings (severity, file/line, requirement, evidence, reproduction, suggested fix), false positives, disposition and independent decision in PR Review/comments/issue or versioned evidence. AI suggestions do not establish acceptance. All authors, including humans, follow identical gates. See [checklist](../../templates/review-checklist.md).
