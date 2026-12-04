@@ -1,4 +1,4 @@
-# <Capability> specification
+# [Capability name] specification
 
 ## Purpose and scope
 State the stable responsibility and relevant boundaries.
@@ -19,6 +19,6 @@ Describe required invariants, state transitions, ordering and critical execution
 Describe representative normal, failure, boundary and authorization cases; use Given/When/Then where helpful.
 
 ## Verification
-Map relevant requirements/scenarios to tests and implementation locations. Link verification evidence as appropriate.
+Map relevant requirements/scenarios to stable test and implementation locations. Keep run-specific evidence and approvals in the associated Issue or PR.
 
-Omit inapplicable sections. Track change requests and approvals in Issues/PRs; maintain the current specification here.
+Retain the purpose and applicable behavior, constraints and verification; omit irrelevant sections. Track change requests and approvals in Issues/PRs; maintain the current specification here.

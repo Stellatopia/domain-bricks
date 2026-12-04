@@ -4,7 +4,7 @@ Status: proposed standard · Applies to product repositories.
 
 ## Ownership
 
-Each product owns its product documentation, technical design, behavior specifications, implementation and tests. A system-level repository owns its application and cross-system integration design. Shared software engineering standards belong to the Development Kit; domain-specific protocol contracts belong to the product responsible for them. Consumers reference an adopted version and document justified exceptions.
+Each product owns its product documentation, technical design, behavior specifications, implementation and tests. A system-level repository owns its application and cross-system integration design. Shared software engineering standards belong to the Development Kit; domain-specific protocol contracts belong to the product responsible for them. Consumers reference an adopted revision and record applicable, approved exceptions.
 
 ## Layout
 
@@ -46,8 +46,8 @@ Create directories when their contents are needed. Language-native source and te
 
 Use a separate architecture decision record when a significant decision benefits from a durable rationale; create the decision document within the owning technical documentation when needed. A dedicated ADR directory is optional.
 
-Use lowercase kebab-case names for authored Markdown paths, except established root conventions and language suffixes. Use relative links within a repository. Cross-repository references identify the owning product and reviewed revision. Keep visual assets beside the owning documentation under docs/assets; update links during relocation.
+Use lowercase kebab-case names for authored Markdown paths, except established root conventions and language suffixes. Use relative links within a repository. Cross-repository references identify the owning product and reviewed revision; public documentation must remain usable without private references. Store documentation visual assets under `docs/assets/`, including figures referenced from `specs/`; update links during relocation.
 
 ## Conformance
 
-Check document ownership, navigation, relative links, asset paths, specification discoverability, terminology and duplicate authority. Preserve useful history in version control or authorized private archives. Apply disclosure checks to all proposed public content and history. See [documentation](documentation-standard.md), [specification](specification-standard.md) and [GitHub management](github-management-standard.md).
+Check document ownership, navigation, relative links, asset paths, specification discoverability, terminology and duplicate authority. Record the exact reviewed revision, applicable checks, results, exceptions and review disposition. Preserve useful history in version control or authorized private archives. Apply disclosure checks to all proposed public content and history. See [documentation](documentation-standard.md), [specification](specification-standard.md) and [GitHub management](github-management-standard.md).

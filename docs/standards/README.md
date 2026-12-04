@@ -14,4 +14,4 @@ These standards apply to human and AI contributors. Adopt an explicitly reviewed
 | [Living specification template](templates/spec-template.md) | Starting structure for a module specification |
 | [Consistency review checklist](templates/spec-review-checklist.md) | Review of specification, implementation and tests |
 
-The current revision defines the documentation and SDD baseline for repository conformance. Additional engineering standards and examples are incorporated when reviewed. A documented standard is not evidence of an executed conformance suite.
+The current revision is a candidate documentation and SDD baseline for repository conformance, subject to independent approval. It does not replace the full Development Kit's testing, security, review or implementation standards. Additional engineering standards and examples are incorporated when reviewed. A documented standard is not evidence of an executed conformance suite.

@@ -6,7 +6,7 @@ Status: proposed standard.
 
 A living specification defines the intended current behavior and critical constraints of a stable capability. It is an engineering asset, distinct from product explanations, an issue's change request, implementation plans and source code.
 
-Store specifications in root-level specs/, alongside docs/, src/ and tests/. Use specs/<capability>/spec.md as the default layout; split by stable sub-capability when size or ownership justifies it. Keep one authoritative definition of each behavior and link related contracts. A specification can cover one module or a cohesive cross-module contract with an explicit owner.
+Store specifications in root-level `specs/`, alongside `docs/`, `src/` and `tests/`. Use `specs/<capability>/spec.md` as the default layout; split by stable sub-capability when size or ownership justifies it. Keep one authoritative definition of each behavior and link related contracts. A specification can cover one module or a cohesive cross-module contract with an explicit owner.
 
 Include the relevant sections from the [living specification template](../templates/spec-template.md): purpose and scope, ownership and dependencies, behavior, contracts, invariants, key execution/state logic, representative scenarios, verification references and compatibility. Include security, error, concurrency, persistence and lifecycle rules where applicable. Describe critical design constraints without restating code line by line.
 
@@ -18,9 +18,9 @@ Requirements identify the actor or component, condition, behavior and outcome. P
 
 ## Evolution
 
-Approved changes update the relevant living specification before implementation begins, then deliver specification, code and tests together in the change PR. Existing specifications are examined even for a code-only fix. A pure refactor or a fix that restores existing specified behavior may keep the specification unchanged; record that conclusion in the PR and provide appropriate regression evidence. A change to an approved behavior or protected test baseline requires authorized review.
+For a behavior change, prepare and obtain approval of the relevant living spec delta before implementation begins. Record the approved spec and test baseline revisions in the Issue or PR; deliver the resulting spec, code and tests together. Review substantive changes to that baseline before implementing the revised behavior. Existing specifications are examined even for a code-only fix. A pure refactor or a fix that restores existing specified behavior may keep the specification unchanged; record that conclusion in the PR and provide appropriate regression evidence. A change to an approved behavior or protected test baseline requires authorized review.
 
-Draft changes on a work branch describe intended behavior and remain subject to review. The accepted revision on the approved branch defines the specification baseline; executable evidence establishes implementation conformance. A discrepancy is a finding to resolve, not a reason to silently redefine the specification.
+Draft changes on a work branch describe intended behavior and remain subject to review. The adopted specification revision defines the intended behavior baseline. Actual execution and review establish conformance only for the verified scope and revision. Resolve discrepancies against the approved behavior. Keep stable test references in the spec; record run-specific results and acceptance in the associated Issue or PR.
 
 ## References
 
