@@ -1,5 +1,7 @@
 # Documentation
 
+[Product overview](product/overview.md) · [Typical user stories](product/user-stories.md)
+
 The Development Kit is an independently usable engineering standards collection. Begin with the [approved documentation and SDD baseline](standards/README.md), [Kit overview](standards/overview.md) and [source references](standards/references.md).
 
 | Area | Documents |

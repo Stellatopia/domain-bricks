@@ -1,20 +1,14 @@
 # DomainBricks
 
-**Composable, Domain-driven, Agent-native Business Application Foundation**
+**Composable, domain-driven, agent-native business application foundation.**
 
-DomainBricks helps developers build ordinary business applications and complex domain systems through three complementary delivery modes:
+Reusable engineering standards, reference modules, code and templates for human developers and coding agents.
 
-- Ready-to-use business modules: identity integration, principals, accounts, profiles, organizations, groups, membership, permissions and audit.
-- Reusable domain libraries: entities, aggregates, value objects, repositories, relationships, query, schema, transactions, concurrency, idempotency, state machines, versions and business processes.
-- Engineering specifications and Development Kit: architecture, CRUD, APIs, database, Go/Python, testing, security, and agent development standards, templates and illustrative examples.
+[Product overview](docs/product/overview.md) · [Typical user stories](docs/product/user-stories.md) · [Development Kit](docs/standards/overview.md)
 
-Each capability may be delivered as a library, embedded module, service, API or specification as appropriate. Applications own their domain behavior and instance data. Identity providers and mature infrastructure are preferred through adapters.
+The project is in design and early development. The documentation and SDD baseline has passed independent review; the integrated Development Kit is undergoing repository conformance review. Runtime assets are planned.
 
-## Current status
-
-Design / Early Development. The documentation and SDD baseline has passed independent review; the integrated Development Kit is undergoing repository conformance review. Runtime libraries, services and executable conformance tests are planned; no working runtime, installation command or passing runtime test is claimed. MySQL is the initial persistence direction; exact language, engine version and tooling are selected by specification.
-
-Start with [documentation](docs/README.md), [Development Kit](docs/standards/overview.md), [contribution guide](CONTRIBUTING.md) and [security policy](SECURITY.md).
+[Documentation](docs/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ## Licensing
 
