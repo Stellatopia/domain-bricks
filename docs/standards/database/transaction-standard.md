@@ -1,0 +1,7 @@
+# Transaction and consistency standard
+
+Proposed Standard V0.1.
+
+Application use case defines transaction boundary; aggregate invariants validated on current authorized state. Persist dependent changes atomically on a single real engine/connection; ensure commit and rollback errors handled. Specify isolation level, anomaly assumptions, lock ordering, timeout, conflict and retry policy. Keep transaction short; avoid slow model/network calls inside locks. Use unique/FK/check constraints where supported to reinforce invariants. Optimistic expected version or row locks chosen per contention; never rely on process mutex for multi-instance DB consistency. External effects happen after commit through idempotent contract or transactional outbox when justified; an outbox row is committed with domain change, delivery is retryable and consumer deduplicates. Cross-context consistency is explicit; avoid broad distributed transaction platform until demand.
+
+For failure, rollback where possible, classify retryable conflicts/deadlocks/serialization failures, retry complete transaction with bounded backoff/deadline and fresh reads, distinguish unknown commit result and resolve via idempotency key. Record actor, audit and failure. Verify real engine success/rollback, isolation and interleaving, concurrent uniqueness and side effects, recovery. Mock cannot demonstrate engine semantics. See [concurrency](concurrency-standard.md).
