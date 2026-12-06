@@ -25,8 +25,25 @@ Authors MUST perform applicable checks before claiming readiness for independent
 
 Documentation/standard changes require source accuracy, internal consistency, normative clarity, references, disclosure and applicable examples. No unrelated runtime test is required. Implementation changes require the relevant [testing standard](testing-standard.md), [conformance standard](conformance-standard.md) and actual technical profiles. Refactors and defect fixes must demonstrate preserved specified behavior or restored conformance. Review policy changes must be evaluated against the previously adopted baseline, not their proposed replacement.
 
-For AI-assisted work, use the [AI-generated code review profile](ai-generated-code-review-profile.md). Record the known model/provider/harness and toolchain versions where meaningful and safe; unknown metadata is explicitly unknown. Re-read primary artifacts rather than trusting prior agent summaries. A separate context pass or additional model MAY help, but cannot substitute for independent acceptance or required execution.
+For AI-assisted work, use the [AI-generated code review profile](ai-generated-code-review-profile.md). Record the known model/provider/harness and toolchain versions where meaningful and safe; unknown metadata is explicitly unknown. Re-read primary artifacts rather than trusting prior agent summaries. The current implementing author or coding agent MUST perform self-review as part of the same development task, immediately after implementation and its applicable verification and before reporting readiness. This includes work performed directly in a conversational development session. A new agent, model, harness, session or separate user instruction is not required. Auxiliary tools MAY support the author's checks, but do not transfer author responsibility or substitute for independent acceptance or required execution.
 
 ## Disposition
 
 Use READY FOR INDEPENDENT REVIEW, CHANGES REQUIRED or BLOCKED. The report may be concise for small changes but MUST identify scope, exact revision, applicable required checks, evidence, findings/disposition and limitations. For subsequent commits, review the delta, affected earlier conclusions and current evidence. Author readiness never authorizes merge or release. See [engineering review](review-standard.md).
+
+## Rule provenance
+
+The following sources inform the design; external guidance does not define the project's mandatory acceptance gates. The adopted internal standards remain authoritative. See [references](../references.md) for source details.
+
+| Rule | Basis and adaptation |
+| --- | --- |
+| ASR-01 | [SDD](spec-driven-development.md) and [specification](specification-standard.md): project-specific approved baseline and acceptance scope. |
+| ASR-02 | [GitHub author self-review](https://docs.github.com/en/pull-requests/concepts/helping-others-review-your-changes) and [Google review dimensions](https://google.github.io/eng-practices/review/reviewer/looking-for.html): inspect changes and behavior; explicit criterion traceability is a local extension. |
+| ASR-03 | Google review dimensions, applied by the author before external review; technical criteria come from adopted architecture, language and security standards. |
+| ASR-04 | [Testing standard](testing-standard.md) and Google review dimensions: test quality; protected test baseline, Red/Green and oracle-change controls are local SDD/TDD requirements. |
+| ASR-05 | GitHub author self-review and the testing standard: run applicable checks; exact revision, commands, counts and evidence are local requirements. |
+| ASR-06 | [AI-generated code profile](ai-generated-code-review-profile.md), adopted technical/security standards, and the USENIX Security 2025 package hallucination study: risk-based verification; not a claim of model-specific defect rates. |
+| ASR-07 | GitHub author self-review and [AI-native development](ai-agent-development.md): detect and fix issues; repeat verification within authorized scope. |
+| ASR-08 | [Google CL descriptions](https://google.github.io/eng-practices/review/developer/cl-descriptions.html), [GitHub PR templates](https://docs.github.com/en/pull-requests/reference/managing-and-standardizing-pull-requests) and SDD: accurate delivery context; local readiness dispositions and independent acceptance separation. |
+
+The same-author execution rule adapts [GitHub author self-review](https://docs.github.com/en/pull-requests/concepts/helping-others-review-your-changes) and [GitLab Code Review Guidelines](https://docs.gitlab.com/development/code_review/) to coding agents. Immediate execution within the development task and absence of a mandatory cross-model/session step are project design decisions. The external sources are practice guidance, not proof that any particular agent can perform every check.

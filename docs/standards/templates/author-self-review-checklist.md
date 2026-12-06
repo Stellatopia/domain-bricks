@@ -13,6 +13,8 @@ Use [author self-review](../engineering/author-self-review-standard.md) and the 
 
 ## Author Self-review
 
+Complete this report as part of the current author's development task before declaring readiness. No separate agent, model or session is required. The criteria and their source mapping are defined in the author self-review standard.
+
 - Issue / requirement:
 - Reviewed base and head:
 - Approved spec / test baseline / standards:

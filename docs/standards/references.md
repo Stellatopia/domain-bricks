@@ -28,3 +28,17 @@ Reviewed 2026-12-06 unless noted. Living web documentation has no fixed revision
 | [Go review comments](https://go.dev/wiki/CodeReviewComments), [race detector](https://go.dev/doc/articles/race_detector), [Python asyncio](https://docs.python.org/3/library/asyncio-task.html) | Official/community language guidance and verification tools | Apply selected language/version; tests are scope-limited |
 
 Full comparative tool evaluation and model-specific risk adoption require separate evidence. No integration or model benchmark has been executed by this documentation change.
+
+### Author self-review sources
+
+Accessed 2026-12-06; living documentation, publication date not specified here.
+
+| Source | Supported practice | Local adaptation / limit |
+| --- | --- | --- |
+| [GitHub: Helping others review your changes](https://docs.github.com/en/pull-requests/concepts/helping-others-review-your-changes) | Author checks own PR diff, unintended changes, relevant builds/tests | Same-agent execution and mandatory traceable evidence are local policy. |
+| [GitLab: Code Review Guidelines](https://docs.gitlab.com/development/code_review/) | Author self-reviews merge request using review guidelines | Does not prescribe a coding model or harness. |
+| [Google: What to look for in a code review](https://google.github.io/eng-practices/review/reviewer/looking-for.html) | Design, functionality, complexity, tests, naming, comments, style and documentation | Reviewer guidance adapted for author self-review; not a complete SDD/TDD standard. |
+| [Google: Writing good CL descriptions](https://google.github.io/eng-practices/review/developer/cl-descriptions.html) | Accurate change description and rationale | Local report adds verification evidence and readiness disposition. |
+| [GitHub: Managing and standardizing pull requests](https://docs.github.com/en/pull-requests/reference/managing-and-standardizing-pull-requests) | Templates provide purpose, issue context, tests and checklist | Exact report fields and blocking semantics are local policy. |
+
+The per-rule source mapping in the [author self-review standard](engineering/author-self-review-standard.md) distinguishes adopted internal requirements, external practice and project extensions. These references support the proposed design; they do not constitute independent acceptance.
