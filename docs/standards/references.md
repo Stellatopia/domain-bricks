@@ -59,3 +59,17 @@ Accessed 2026-12-06; living documentation unless a fixed revision is identified.
 | [OWASP: Secure Code Review](https://cheatsheetseries.owasp.org/cheatsheets/Secure_Code_Review_Cheat_Sheet.html) and [Secure Coding with AI](https://cheatsheetseries.owasp.org/cheatsheets/Secure_Coding_with_AI_Cheat_Sheet.html) | Contextual review and risk of malicious review feedback influencing coding agents | Validate review suggestions, protect approved criteria and use least authority. |
 
 See the per-rule mapping in the [engineering review standard](engineering/review-standard.md). These sources establish practices or documented features, not live validation of an adopted tool configuration. Direct repair permissions, material contributor boundaries and re-verification are project decisions, not claims of universal industry rules.
+
+
+### AI-generated code review sources
+
+Accessed 2026-12-06. Apply findings within their studied settings; do not infer model rankings or defect prevalence beyond the evidence.
+
+| Source | Evidence and scope | Adoption / limitation |
+| --- | --- | --- |
+| [OWASP Secure Coding with AI](https://cheatsheetseries.owasp.org/cheatsheets/Secure_Coding_with_AI_Cheat_Sheet.html) | Living community security guidance: dependency, prompt/tool, rules-file, out-of-scope, test and evidence-related risks | Adopt applicable safeguards; project governance determines reviewer roles; not a quantitative model comparison or claim of full compliance. |
+| [Spracklen et al., USENIX Security 2025](https://www.usenix.org/conference/usenixsecurity25/presentation/spracklen) | Peer-reviewed package hallucination study; 16 models, 576,000 Python/JavaScript samples | Adopt dependency provenance checks; no extrapolation to all languages or current model versions. |
+| [SpecBench](https://arxiv.org/abs/2605.21384) | Research preprint, 2026-05-20, revised 2026-09-09; visible versus held-out compositional tests in coding-agent benchmark | Supporting evidence for test integrity; preprint, benchmark-specific, not a universal rate. |
+| [Jin and Chen, Automated Software Engineering](https://link.springer.com/article/10.1007/s10515-026-00638-5) | Journal article, 2026-06-26; requirement conformance judgement and systematic overcorrection in tested models/tasks | Validate review findings and proposed corrections against actual evidence; no universal model ranking. |
+
+See [AI-generated code review profile](engineering/ai-generated-code-review-profile.md) for AIR-01–10 mapping. Google engineering review guidance supports general functionality and complexity checks; DomainBricks SDD/testing supplies mandatory evidence and protected criteria. Model-specific rules remain deferred pending sufficient evidence.

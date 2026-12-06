@@ -19,7 +19,8 @@ Complete this report as part of the current author's development task before dec
 - Reviewed base and head:
 - Approved spec / test baseline / standards:
 - Scope delivered and exclusions:
-- Environment, toolchain and AI contribution metadata (as applicable):
+- Environment and language/toolchain; known AI harness, model ID/version and provider (where applicable and authorized; unknown is valid):
+- Applicable AI risk checks and evidence (AIR-01–10, see [profile](../engineering/ai-generated-code-review-profile.md)); further settings only when useful and authorized:
 
 | Criterion / check | Result | Evidence / rationale |
 | --- | --- | --- |
