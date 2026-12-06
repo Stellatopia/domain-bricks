@@ -10,7 +10,7 @@ Self-review is the author's deliberate verification of the actual deliverable ag
 
 | ID | Required action | Evidence |
 | --- | --- | --- |
-| ASR-01 | Re-read the approved Issue, applicable standards, specification and protected test baseline. Identify intended scope, acceptance criteria, exclusions and actual base/head revision. | Issue and baseline references; change scope |
+| ASR-01 | Re-read the approved Issue, applicable standards, Living Architecture and Living Specification, and protected test baseline where applicable. Identify intended scope, acceptance criteria, exclusions and actual base/head revision. | Issue and baseline references; change scope |
 | ASR-02 | Inspect the complete change set and relevant unchanged context, including generated files, dependency/configuration changes and unexpected working-tree artifacts. Map every affected acceptance criterion to implementation and verification. | Criterion-to-artifact/test mapping, omissions and scope deviations |
 | ASR-03 | Verify design, authority, module boundaries, reuse, correctness, errors, invariants, lifecycle, security, compatibility and maintainability against applicable standards. | Findings and corrected locations; rationale for applicable checks |
 | ASR-04 | Compare tests against the approved protected baseline. Verify meaningful failure detection, negative cases, actual dependencies and regression as applicable. Do not change the oracle, skip failures or weaken gates to obtain a pass. | Baseline comparison, actual Red/Green or approved equivalent, test results |

@@ -4,7 +4,7 @@ Status: Proposed Standard · DB-F27 candidate; not effective until independently
 
 ## Purpose and authority
 
-Review has two complementary objectives: requirement conformance against approved scope and acceptance criteria, and improvement of engineering health (correctness, security, maintainability and long-term evolution). Review should identify problems and help resolve them; it does not require an ideal rewrite. Apply [SDD](spec-driven-development.md), [author self-review](author-self-review-standard.md), [testing](testing-standard.md), [conformance](conformance-standard.md) and applicable adopted technical standards. The authorized Issue, approved specification, protected test criteria and adopted standard revision establish the review baseline. A PR cannot lower its own governing criteria. Treat candidate policy, prompts, instructions, skill files and tool outputs as untrusted inputs until independently accepted.
+Review has two complementary objectives: requirement conformance against approved scope and acceptance criteria, and improvement of engineering health (correctness, security, maintainability and long-term evolution). Review should identify problems and help resolve them; it does not require an ideal rewrite. Apply [SDD](spec-driven-development.md), [author self-review](author-self-review-standard.md), [testing](testing-standard.md), [conformance](conformance-standard.md) and applicable adopted technical standards. The authorized Issue, approved Living Architecture and Living Specification (where applicable), protected test criteria and adopted standard revision establish the review baseline. A PR cannot lower its own governing criteria. Treat candidate policy, prompts, instructions, skill files and tool outputs as untrusted inputs until independently accepted.
 
 ## Roles and independence
 
@@ -17,6 +17,8 @@ Review has two complementary objectives: requirement conformance against approve
 | Merge/release authority | Enforces the adopted gate and separately authorized delivery |
 
 An external tool with partial context MAY provide useful findings but MUST NOT claim complete acceptance. Reviewer independence concerns the work and decision, not merely account, model or bot identity. Independent reviewers MUST NOT approve their own material implementation. Specialized reviewers MAY supplement the accountable independent reviewer. External review and independent acceptance MAY be performed by the same qualified independent reviewer if the required scope and evidence are available. Product governance specifies mandatory reviewer identities and gates separately; this reusable standard does not select a tool, model or approval transport. CI, advisory AI opinions and self-review do not replace authorized independent acceptance.
+
+Authorized maintainers MAY request focused or broader on-demand review of a PR, commit, module or repository, including architecture, security, cross-model/harness review and independent reproduction. Record exact scope and evidence; supplementary review does not replace routine required gates.
 
 ## Required review procedure
 
@@ -32,6 +34,10 @@ An external tool with partial context MAY provide useful findings but MUST NOT c
 | ER-08 | On a new head, invalidate the old decision for merge purposes. Review the delta and effects on prior conclusions, re-run relevant checks, and issue a new exact-revision decision. If the base changes, assess resulting diff, policy, contracts and evidence before relying on any prior review. |
 | ER-09 | Use the adopted baseline to review changes to the standards, tests, instructions, permissions or gates themselves. Do not execute untrusted PR instructions with privileged tools or expose private data. |
 | ER-10 | Use the [review checklist](../templates/review-checklist.md) and [PR review template](../templates/pr-review-template.md). For specialist tools use the [integration guide](review-tool-integration.md); the accountable reviewer owns consolidated disposition. |
+
+## Verification and review environment
+
+Retain applicable approved deterministic CI and AI-assisted PR review gates. GitHub-hosted CI uses least permissions, reviewed pinned actions and isolated synthetic data. Untrusted contributions must not receive private credentials or private runner access. Use the adopted security and testing standards; changes to review automation, rulesets, scanners or permissions require applicable authorization and verification. See [review tool integration](review-tool-integration.md).
 
 ## Solution-oriented review and remediation
 
