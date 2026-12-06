@@ -44,7 +44,7 @@ Create directories when their contents are needed. Language-native source and te
 | src/ and tests/ | Implementation and executable verification, using the adopted language layout |
 | docs/standards/ | Shared normative engineering standards and related templates/examples in the owning kit |
 
-Use a separate architecture decision record when a significant decision benefits from a durable rationale; create the decision document within the owning technical documentation when needed. A dedicated ADR directory is optional.
+Maintain a living architecture in the owning technical documentation. Record the current approved boundaries, dependencies, data authority, important rationale and trade-offs there. Issue and PR links provide traceability; Git preserves prior revisions. A separate ADR or numbering scheme is not a required deliverable. Preserve existing historical records. An independently versioned engineering asset owns its architecture, specifications, contracts, implementation and tests; shared standards remain with the kit.
 
 Use lowercase kebab-case names for authored Markdown paths, except established root conventions and language suffixes. Use relative links within a repository. Cross-repository references identify the owning product and reviewed revision; public documentation must remain usable without private references. Store documentation visual assets under `docs/assets/`, including figures referenced from `specs/`; update links during relocation.
 
