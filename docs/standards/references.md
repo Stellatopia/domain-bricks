@@ -73,3 +73,12 @@ Accessed 2026-12-06. Apply findings within their studied settings; do not infer 
 | [Jin and Chen, Automated Software Engineering](https://link.springer.com/article/10.1007/s10515-026-00638-5) | Journal article, 2026-06-26; requirement conformance judgement and systematic overcorrection in tested models/tasks | Validate review findings and proposed corrections against actual evidence; no universal model ranking. |
 
 See [AI-generated code review profile](engineering/ai-generated-code-review-profile.md) for AIR-01–10 mapping. Google engineering review guidance supports general functionality and complexity checks; DomainBricks SDD/testing supplies mandatory evidence and protected criteria. Model-specific rules remain deferred pending sufficient evidence.
+
+
+### Language-specific review profiles
+
+Source review: 2026-12-06. Living documentation; use the actual selected language and dependency versions.
+
+- [Go Code Review Comments](https://go.dev/wiki/CodeReviewComments), [language specification](https://go.dev/ref/spec), [memory model](https://go.dev/ref/mem), [module reference](https://go.dev/ref/mod), [transactions](https://go.dev/doc/database/execute-transactions), [race detector](https://go.dev/doc/articles/race_detector): official language documentation and community guidance. Adopt applicable semantics and checks; race detection is path-limited and idioms permit justified alternatives. See [GR-01–12](languages/go-standard.md#review-profile).
+- [PEP 8](https://peps.python.org/pep-0008/) (created 2001-07-05), [typing](https://docs.python.org/3/library/typing.html), [asyncio tasks](https://docs.python.org/3/library/asyncio-task.html), [contextlib](https://docs.python.org/3/library/contextlib.html), [security considerations](https://docs.python.org/3/library/security_warnings.html), [subprocess](https://docs.python.org/3/library/subprocess.html), [Packaging User Guide](https://packaging.python.org/en/latest/): official/community language and packaging guidance. Adopt applicable checks; type annotations do not enforce input validation, and API availability depends on selected versions. See [PYR-01–12](languages/python-standard.md#review-profile).
+- Language rule IDs, evidence and blocking criteria are project adaptations. These profiles do not select or validate an actual runtime/toolchain; external tool choices and new dependencies require the existing approval process.

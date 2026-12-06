@@ -11,6 +11,8 @@ Use [author self-review](../engineering/author-self-review-standard.md) and the 
 - [ ] ASR-07 Findings analyzed; feasible authorized solutions implemented, or blockers and proposed next steps documented; relevant checks repeated.
 - [ ] ASR-08 Complete delivery, final revision and honest readiness.
 
+Use concise evidence for small changes and detailed criterion mapping for complex or high-risk changes. Reference existing run artifacts rather than duplicate logs.
+
 ## Author Self-review
 
 Complete this report as part of the current author's development task before declaring readiness. No separate agent, model or session is required. The criteria and their source mapping are defined in the author self-review standard.
@@ -20,7 +22,7 @@ Complete this report as part of the current author's development task before dec
 - Approved spec / test baseline / standards:
 - Scope delivered and exclusions:
 - Environment and language/toolchain; known AI harness, model ID/version and provider (where applicable and authorized; unknown is valid):
-- Applicable AI risk checks and evidence (AIR-01–10, see [profile](../engineering/ai-generated-code-review-profile.md)); further settings only when useful and authorized:
+- Applicable language ([Go GR-01–12](../languages/go-standard.md#review-profile), [Python PYR-01–12](../languages/python-standard.md#review-profile)), domain and AI risk checks ([AIR-01–10](../engineering/ai-generated-code-review-profile.md)); further settings only when useful and authorized:
 
 | Criterion / check | Result | Evidence / rationale |
 | --- | --- | --- |

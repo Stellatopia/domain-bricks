@@ -10,6 +10,7 @@ Use [engineering review](../engineering/review-standard.md). Adapt detail to sco
 - Adopted standards, spec and protected test baseline:
 - Reviewer role, independence and material contributions (if any):
 - Prior review / delta (if applicable):
+- Applicable language / domain / AI risk profile references:
 
 ### Summary
 
@@ -29,6 +30,8 @@ Describe scope, key conclusions and blockers. Do not claim verification beyond a
 | Delivery and compatibility | | |
 
 Use PASS / FAIL / NOT TESTED / N/A with rationale. Distinguish author-reported, independently inspected and reproduced results. Reference actual commands, runs or artifacts when applicable.
+
+For small changes, use a concise summary with exact revision, scope, applicable mandatory checks/evidence, findings, limitations and decision. Do not reproduce a full checklist when a linked record supplies the same evidence. For larger or high-risk changes, expand the assessment and trace individual criteria.
 
 ### Findings
 
