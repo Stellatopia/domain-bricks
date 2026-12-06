@@ -13,3 +13,18 @@ Source review date: 2026-12-03. These official references informed the proposed 
 - License text: [SPDX Apache-2.0](https://spdx.org/licenses/Apache-2.0.html); candidate LICENSE reproduced from [SPDX text](https://raw.githubusercontent.com/spdx/license-list-data/main/text/Apache-2.0.txt), formal adoption pending owner rights review.
 
 Directly reviewed official pages include Effective Go, Python asyncio, MySQL implicit commits/InnoDB transactions, PostgreSQL isolation, OWASP authorization/authentication, OpenAPI, Flyway validation and GitHub secure use. Other links are supporting reference navigation for task-specific review. No particular runtime version is chosen by these references.
+
+## Review practice references (candidate DB-F27)
+
+Reviewed 2026-12-06 unless noted. Living web documentation has no fixed revision here; verify actual installed product behavior before adoption.
+
+| Source | Basis and applicability | Limitation / adoption |
+| --- | --- | --- |
+| [Google Engineering Practices](https://google.github.io/eng-practices/) | Published engineering guidance, separate author/reviewer roles and sustainable code health | Adapt, not a project-specific gate |
+| [OWASP Secure Code Review](https://cheatsheetseries.owasp.org/cheatsheets/Secure_Code_Review_Cheat_Sheet.html) | Community security guidance, context-specific review alongside automated checks | Adopt relevant checks; not evidence of absence of vulnerabilities |
+| [GitHub Copilot custom instructions](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions) and [review customization](https://docs.github.com/en/copilot/tutorials/customize-code-review) | Official current tool documentation; head-branch review instructions and contextual customization | Verify in actual plan/configuration; not live tested; protect adopted baseline |
+| [Package hallucination study, USENIX Security 2025](https://www.usenix.org/conference/usenixsecurity25/presentation/spracklen) | Peer-reviewed study of package hallucinations in studied languages/models | Adopt provenance checks; no generalization to current model rankings |
+| [Conventional Comments](https://conventionalcomments.org/) | Community comment convention | Adapt intent labels; local blocking/severity rules; reference for review |
+| [Go review comments](https://go.dev/wiki/CodeReviewComments), [race detector](https://go.dev/doc/articles/race_detector), [Python asyncio](https://docs.python.org/3/library/asyncio-task.html) | Official/community language guidance and verification tools | Apply selected language/version; tests are scope-limited |
+
+Full comparative tool evaluation and model-specific risk adoption require separate evidence. No integration or model benchmark has been executed by this documentation change.

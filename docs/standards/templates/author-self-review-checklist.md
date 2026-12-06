@@ -1,0 +1,30 @@
+# Author self-review checklist and report
+
+Use [author self-review](../engineering/author-self-review-standard.md) and the [spec consistency checklist](spec-review-checklist.md). Keep evidence in the Issue/PR or authorized versioned records. For each applicable mandatory criterion record PASS / FAIL / NOT TESTED / N/A and evidence or rationale.
+
+- [ ] ASR-01 Approved scope, spec and protected test baseline; exact base/head.
+- [ ] ASR-02 Full diff/context and every affected acceptance criterion checked.
+- [ ] ASR-03 Applicable architecture, correctness, security, contracts, language and quality checks.
+- [ ] ASR-04 Test baseline integrity and meaningful negative/regression coverage.
+- [ ] ASR-05 Actual verification with reproducible evidence.
+- [ ] ASR-06 Dependency/API provenance, disclosure and applicable AI profile.
+- [ ] ASR-07 Findings corrected or dispositioned; relevant checks repeated.
+- [ ] ASR-08 Complete delivery, final revision and honest readiness.
+
+## Author Self-review
+
+- Issue / requirement:
+- Reviewed base and head:
+- Approved spec / test baseline / standards:
+- Scope delivered and exclusions:
+- Environment, toolchain and AI contribution metadata (as applicable):
+
+| Criterion / check | Result | Evidence / rationale |
+| --- | --- | --- |
+| | | |
+
+Findings, fixes and dispositions:
+Required checks not run / limitations / follow-ups:
+Readiness: READY FOR INDEPENDENT REVIEW / CHANGES REQUIRED / BLOCKED.
+
+Author readiness is not independent approval. For a new head, record prior revision, delta and affected re-verification.

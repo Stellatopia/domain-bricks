@@ -21,3 +21,7 @@ Types/exceptions are illustrative; get_authorized must enforce resource scope in
 
 ## Verification
 Use approved unittest/pytest runner, parameterized cases, isolated fixtures and async cancellation tests. Candidate formatter/lint/type checker (ruff, mypy or alternatives) selected per spec. Run unit/contract/real-engine tests, check imports, lock/dependency vulnerabilities and build reproducibility; examples not executed. See [common](common-standard.md), [references](../references.md).
+
+## Review profile
+
+Apply to self-review and external review when Python is selected. Inspect mutable defaults, shared state, runtime validation at untrusted boundaries, exception scope and chaining, await correctness, blocking I/O in event loops, structured task ownership, timeout/cancellation and context-manager cleanup. Verify authorization, transaction/session lifetime and actual engine behavior. Inspect untrusted deserialization, subprocess argument handling, dependency provenance, lock/version consistency and real import/API availability. Check test fixture isolation, mocks versus real dependencies and negative cases. Use the adopted formatter, lint/type checker, test runner and dependency/security checks (candidate Ruff, mypy, pytest, pip-audit); record scope, versions and limitations. A type checker does not prove runtime input validity. See [Python asyncio tasks](https://docs.python.org/3/library/asyncio-task.html) and [PEP 8](https://peps.python.org/pep-0008/).
