@@ -26,6 +26,26 @@ SVC-07. Apply [security](../security/security-standard.md): authenticate at the 
 
 SVC-08. Adopt the [common language](../languages/common-standard.md) standard and the selected [Go](../languages/go-standard.md) or [Python](../languages/python-standard.md) profile. The consumer selects supported toolchain, framework, database, ORM (if any), packaging and dependency policy based on approved use case and reuse evidence. Pin versions/locks as applicable, document reproducible build/test/run commands, and apply formatter, static checks, tests and dependency/license review. Use the [repository structure](repository-structure-standard.md) and [SDD](spec-driven-development.md) baseline. Do not force one language, framework, ORM, container or runtime across products.
 
+## Container engineering
+
+SVC-11. Containerization is optional when the delivery form does not require it. When containers are used, keep build and run assets portable: produce OCI-compatible images, follow applicable [OCI image](https://github.com/opencontainers/image-spec), [runtime](https://github.com/opencontainers/runtime-spec) and [distribution](https://github.com/opencontainers/distribution-spec) specifications, and use the [Compose Specification](https://compose-spec.github.io/compose-spec/spec.html) for multi-container definitions. A portable build recipe (Dockerfile or Containerfile) is not itself an OCI specification. Avoid unnecessary engine-specific extensions, socket paths, CLI assumptions and host-dependent behavior in product code, templates and tests. Isolate necessary engine-specific differences in configuration or documented adapters. Do not assume OCI or Compose compliance alone guarantees identical engine behavior.
+
+Prefer rootless Podman for controlled development environments where adoption has been validated; Docker or another compatible engine may be selected according to actual environment constraints, including Docker on GitHub-hosted CI. Record exact engine, build tool and Compose provider versions and the supported execution matrix. Do not require Docker API compatibility unless a real tool needs it. When needed, use the least-privilege supported connection (prefer a scoped local rootless socket), restrict access to authorized processes, and avoid exposing the engine API to untrusted code, the network or unrelated containers. Treat access to the engine socket as authority to act with the engine user's permissions; rootless mode is not a complete security boundary. No routine privileged containers, unrestricted socket mounts or security-control disabling to obtain compatibility. Document and approve exceptions separately.
+
+Before adopting or changing the default engine in an environment, record actual validation against the applicable workload and an existing supported baseline where available:
+
+| Area | Required verification evidence |
+| --- | --- |
+| Build and run | Clean build, pinned inputs, image architecture/format, startup, shutdown and equivalent observable behavior on supported engines |
+| Database | Actual engine-backed integration, persistence, volume permissions/UID mapping, migrations, restart and cleanup |
+| Compose | Actual selected provider; networking, DNS, ports, volumes, health/dependency behavior and teardown |
+| Coding agents | Authorized agent build/run/test execution, scoped workspace, cancellation and artifact handling |
+| Test frameworks | Real-dependency integration and container-based test tooling; verify any necessary API compatibility rather than assuming it |
+| Security | Rootless identity, file/secret isolation, socket access, required permissions and negative authorization cases |
+| Resource use | Measured CPU, memory, disk and build/test duration under representative workload; compare against approved limits/baseline |
+
+Record commands, versions, fixtures, results (including failures and not-tested cases), justified exceptions and evidence under the [testing](testing-standard.md) standard. The environment owner authorizes actual adoption after applicable verification; documentation approval alone is not evidence of engine compatibility. Detailed local development/build/runtime templates remain DB-F51/DB-F52; deployment, operations, CI and executable templates are separate deliverables. This standard neither provisions an engine nor enables API compatibility.
+
 ## Verification and acceptance
 
 SVC-09. The consuming feature MUST trace applicable requirements to protected test criteria and record actual results following the [testing](testing-standard.md) and [conformance](conformance-standard.md) standards. Select tests by delivery form:
