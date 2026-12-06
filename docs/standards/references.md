@@ -42,3 +42,20 @@ Accessed 2026-12-06; living documentation, publication date not specified here.
 | [GitHub: Managing and standardizing pull requests](https://docs.github.com/en/pull-requests/reference/managing-and-standardizing-pull-requests) | Templates provide purpose, issue context, tests and checklist | Exact report fields and blocking semantics are local policy. |
 
 The per-rule source mapping in the [author self-review standard](engineering/author-self-review-standard.md) distinguishes adopted internal requirements, external practice and project extensions. These references support the proposed design; they do not constitute independent acceptance.
+
+
+### Engineering review and remediation sources
+
+Accessed 2026-12-06; living documentation unless a fixed revision is identified. External guidance informs design; no external source alone establishes the project's acceptance requirements.
+
+| Source | Supported practice | Local adaptation / limit |
+| --- | --- | --- |
+| [Google: Standard of Code Review](https://google.github.io/eng-practices/review/reviewer/standard.html) | Code health, facts over preferences, reasonable design alternatives | Combine with mandatory requirement conformance. |
+| [Google: How to write review comments](https://google.github.io/eng-practices/review/reviewer/comments.html) | Explain reasons, guide solutions and balance specific advice with author judgment | Require feasible remediation or an investigative next step where supported; no mandatory single implementation. |
+| [Google: Navigating a CL](https://google.github.io/eng-practices/review/reviewer/navigate.html) | Review actual change and surrounding context | Exact baseline and evidence are local policy. |
+| [GitLab: Code Review Guidelines](https://docs.gitlab.com/development/code_review/) | Role-appropriate review, feedback and follow-up | Tool-neutral independent acceptance and finding dispositions are local requirements. |
+| [GitHub: Giving reviews](https://docs.github.com/en/pull-requests/concepts/giving-reviews) and [Incorporating feedback](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/incorporating-feedback-in-your-pull-request) | Native reviews, line-specific suggestions, accepting individual or batched suggested changes as commits, out-of-scope follow-up | Solution direction, patch, authorized direct fix and post-fix independent acceptance are local workflow choices. |
+| [GitHub: About protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) | Configurable stale approvals and most recent push approval | Strict exact-head approval and material-contributor independence are local policy; actual gate configuration requires verification. |
+| [OWASP: Secure Code Review](https://cheatsheetseries.owasp.org/cheatsheets/Secure_Code_Review_Cheat_Sheet.html) and [Secure Coding with AI](https://cheatsheetseries.owasp.org/cheatsheets/Secure_Coding_with_AI_Cheat_Sheet.html) | Contextual review and risk of malicious review feedback influencing coding agents | Validate review suggestions, protect approved criteria and use least authority. |
+
+See the per-rule mapping in the [engineering review standard](engineering/review-standard.md). These sources establish practices or documented features, not live validation of an adopted tool configuration. Direct repair permissions, material contributor boundaries and re-verification are project decisions, not claims of universal industry rules.

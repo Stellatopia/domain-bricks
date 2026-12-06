@@ -2,13 +2,13 @@
 
 Use [engineering review](../engineering/review-standard.md). Adapt detail to scope and risk; retain exact revision, decision, mandatory criteria, evidence and limitations. Third-party native comments need not use this format.
 
-## ChatGPT Independent Review / Engineering Review — [APPROVE | REQUEST_CHANGES | COMMENT]
+## Independent Engineering Review — [APPROVE | REQUEST_CHANGES | COMMENT]
 
 - Requirement / Issue:
 - Review scope and exclusions:
 - Reviewed head / base (full SHA):
 - Adopted standards, spec and protected test baseline:
-- Reviewer role and independence:
+- Reviewer role, independence and material contributions (if any):
 - Prior review / delta (if applicable):
 
 ### Summary
@@ -38,10 +38,14 @@ Use PASS / FAIL / NOT TESTED / N/A with rationale. Distinguish author-reported, 
 - Location: file:line or precise spec/contract reference
 - Evidence: observed behavior, applicable criterion, reproduction where relevant
 - Impact: concrete consequence
-- Expected correction / verification: outcome, not necessarily a prescribed implementation
+- Expected correction / verification: outcome and required checks
+- Proposed solution: direction / inline suggested change / patch / authorized direct fix; reference, assumptions and verification status, or investigation needed if not yet known
+- Responsible contributor / implemented commit and verification (when resolved):
 - Disposition: open / fixed / rejected with evidence / authorized exception / deferred with rationale
 
 Use `suggestion (non-blocking)`, `question`, `nitpick` or `praise` for other intents. Severity and blocking status are independent; mandatory criteria cannot be waived by labeling a defect minor.
+
+For a precise localized correction, use a native GitHub `suggestion` block in an inline review comment where supported. The block is a proposal until applied and verified; link the resulting commit. For multi-file or uncertain issues, give the scoped patch or solution direction and hand off to the author. Direct fixes require authorized branch access. A material implementation contributor cannot be the sole independent acceptance reviewer of that change.
 
 ### Limitations and follow-ups
 
@@ -53,6 +57,6 @@ APPROVE / REQUEST_CHANGES / COMMENT — state reason and next required action. A
 
 ## Re-review
 
-Record previous and new base/head, resolved/reopened finding IDs, delta impact on prior conclusions, actual renewed verification, new findings and new decision. A prior approval is historical, not approval of a changed head.
+Record previous and new base/head, resolved/reopened finding IDs, remediation contributor and resulting commit, delta impact on prior conclusions, actual renewed verification, reviewer independence, new findings and new decision. A prior approval is historical, not approval of a changed head.
 
 Style inspiration: [Conventional Comments](https://conventionalcomments.org/). This template is a local adaptation; the severity and gate semantics are defined by the engineering review standard.

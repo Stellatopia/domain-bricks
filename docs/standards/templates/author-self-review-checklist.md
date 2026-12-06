@@ -8,7 +8,7 @@ Use [author self-review](../engineering/author-self-review-standard.md) and the 
 - [ ] ASR-04 Test baseline integrity and meaningful negative/regression coverage.
 - [ ] ASR-05 Actual verification with reproducible evidence.
 - [ ] ASR-06 Dependency/API provenance, disclosure and applicable AI profile.
-- [ ] ASR-07 Findings corrected or dispositioned; relevant checks repeated.
+- [ ] ASR-07 Findings analyzed; feasible authorized solutions implemented, or blockers and proposed next steps documented; relevant checks repeated.
 - [ ] ASR-08 Complete delivery, final revision and honest readiness.
 
 ## Author Self-review
@@ -25,7 +25,7 @@ Complete this report as part of the current author's development task before dec
 | --- | --- | --- |
 | | | |
 
-Findings, fixes and dispositions:
+Findings, proposed/implemented solutions, fixes, verification and dispositions:
 Required checks not run / limitations / follow-ups:
 Readiness: READY FOR INDEPENDENT REVIEW / CHANGES REQUIRED / BLOCKED.
 
