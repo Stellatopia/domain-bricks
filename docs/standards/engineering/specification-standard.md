@@ -18,6 +18,8 @@ Requirements identify the actor or component, condition, behavior and outcome. P
 
 ## Evolution
 
+Living Architecture defines structural decisions and constraints; the living specification defines testable behavior. When architecture changes affect the capability, approve the architecture delta and related specification/test baseline before implementation. Reference the owning architecture and contracts rather than duplicating their definitions.
+
 For a behavior change, prepare and obtain approval of the relevant living spec delta before implementation begins. Record the approved spec and test baseline revisions in the Issue or PR; deliver the resulting spec, code and tests together. Review substantive changes to that baseline before implementing the revised behavior. Existing specifications are examined even for a code-only fix. A pure refactor or a fix that restores existing specified behavior may keep the specification unchanged; record that conclusion in the PR and provide appropriate regression evidence. A change to an approved behavior or protected test baseline requires authorized review.
 
 Draft changes on a work branch describe intended behavior and remain subject to review. The adopted specification revision defines the intended behavior baseline. Actual execution and review establish conformance only for the verified scope and revision. Resolve discrepancies against the approved behavior. Keep stable test references in the spec; record run-specific results and acceptance in the associated Issue or PR.
