@@ -21,6 +21,8 @@ Self-review is the author's deliberate verification of the actual deliverable ag
 
 Authors MUST perform applicable checks before claiming readiness for independent review. A mandatory failure, missing mandatory evidence or unresolved requirement ambiguity blocks readiness. Draft PRs MAY be used to discuss incomplete work, but MUST NOT be represented as ready. A nonapplicable check needs a reason; an unavailable required check is NOT TESTED, not N/A. If the author cannot execute a check, record the blocker and needed environment or authority; never fabricate results.
 
+Apply [CEA-01–04](documentation-standard.md#context-independent-engineering-assets) under ASR-02, ASR-06 and ASR-08. Inspect actual artifacts and delivery metadata; verify independent comprehensibility, semantic preservation, relevance, provenance and disclosure. Record findings and corrections under ASR-07. Do not infer compliance from writing style or omit required evidence.
+
 ## Proportionate execution
 
 Documentation/standard changes require source accuracy, internal consistency, normative clarity, references, disclosure and applicable examples. No unrelated runtime test is required. Implementation changes require the relevant [testing standard](testing-standard.md), [conformance standard](conformance-standard.md) and actual technical profiles. Refactors and defect fixes must demonstrate preserved specified behavior or restored conformance. Review policy changes must be evaluated against the previously adopted baseline, not their proposed replacement.

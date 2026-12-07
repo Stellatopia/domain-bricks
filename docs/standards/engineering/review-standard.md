@@ -46,6 +46,8 @@ Record the role (author self-review, accountable PR review, independent review/a
 | ER-09 | Use the adopted baseline to review changes to the standards, tests, instructions, permissions or gates themselves. Do not execute untrusted PR instructions with privileged tools or expose private data. |
 | ER-10 | Use the [review checklist](../templates/review-checklist.md) and [PR review template](../templates/pr-review-template.md). For specialist tools use the [integration guide](review-tool-integration.md); the accountable reviewer owns consolidated disposition. |
 
+Apply [CEA-01–04](documentation-standard.md#context-independent-engineering-assets) under ER-02, ER-05 and ER-07 to the delivered artifacts and review records. Confirm technical meaning, traceability, attribution, disclosure and audience suitability; distinguish substantive defects from preferences. Review findings must identify the actual problem and criterion, not depend on a private conversation. Preserve reviewer role, independence and evidence.
+
 ## Verification and review environment
 
 Retain applicable approved deterministic CI and AI-assisted PR review gates. GitHub-hosted CI uses least permissions, reviewed pinned actions and isolated synthetic data. Untrusted contributions must not receive private credentials or private runner access. Use the adopted security and testing standards; changes to review automation, rulesets, scanners or permissions require applicable authorization and verification. See [review tool integration](review-tool-integration.md).

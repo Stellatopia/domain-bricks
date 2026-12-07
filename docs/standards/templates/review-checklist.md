@@ -12,6 +12,7 @@ Record PASS/FAIL/NOT TESTED/N/A and evidence or rationale for applicable criteri
 - [ ] Risk-specific negative and real-engine tests cover the affected domain behavior.
 - [ ] On-demand review scope/evidence where applicable; apply the shared consistency checklist for regression, CI, review and evidence gates.
 - [ ] Public rights, data and release checks.
+- [ ] [CEA-01–04](../engineering/documentation-standard.md#context-independent-engineering-assets): independent comprehensibility, technical equivalence of editorial changes, relevant expression, traceability, attribution, actual evidence and disclosure.
 
 Review decision: APPROVE / REQUEST_CHANGES / COMMENT; required missing evidence, residual risks and authorized exceptions. NOT TESTED is a check result, not a review verdict.
 Independent reproduction and authorization record (as required); distinguish non-independent PR approval from independent review/acceptance:

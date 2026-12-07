@@ -10,6 +10,7 @@ Use [author self-review](../engineering/author-self-review-standard.md) and the 
 - [ ] ASR-06 Dependency/API provenance, disclosure and applicable AI profile.
 - [ ] ASR-07 Findings analyzed; feasible authorized solutions implemented, or blockers and proposed next steps documented; relevant checks repeated.
 - [ ] ASR-08 Complete delivery, final revision and honest readiness.
+- [ ] [CEA-01–04](../engineering/documentation-standard.md#context-independent-engineering-assets): artifacts and delivery records understandable without transient collaboration context; preserve technical semantics, provenance, evidence and required disclosures; verify audience/disclosure boundary.
 
 Use concise evidence for small changes and detailed criterion mapping for complex or high-risk changes. Reference existing run artifacts rather than duplicate logs.
 
