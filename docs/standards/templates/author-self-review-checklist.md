@@ -10,6 +10,7 @@ Use [author self-review](../engineering/author-self-review-standard.md) and the 
 - [ ] ASR-06 Dependency/API provenance, disclosure and applicable AI profile.
 - [ ] ASR-07 Findings analyzed; feasible authorized solutions implemented, or blockers and proposed next steps documented; relevant checks repeated.
 - [ ] ASR-08 Complete delivery, final revision and honest readiness.
+- [ ] Documentation/publication checks: independently understandable assets, technical meaning, attribution, evidence and disclosure; apply the adopted canonical context-independent asset requirements where available.
 
 Use concise evidence for small changes and detailed criterion mapping for complex or high-risk changes. Reference existing run artifacts rather than duplicate logs.
 
@@ -30,6 +31,7 @@ Complete this report as part of the current author's development task before dec
 
 Findings, proposed/implemented solutions, fixes, verification and dispositions:
 Required checks not run / limitations / follow-ups:
-Readiness: READY FOR INDEPENDENT REVIEW / CHANGES REQUIRED / BLOCKED.
+Readiness: READY FOR APPLICABLE REVIEW / CHANGES REQUIRED / BLOCKED.
+Next applicable review, independent pre-merge gate (if required), and CP6 milestone/status under adopted baseline:
 
-Author readiness is not independent approval. For a new head, record prior revision, delta and affected re-verification.
+Author readiness is not accountable approval, independent review or CP6 acceptance. For a new head, record prior revision, delta and affected re-verification.

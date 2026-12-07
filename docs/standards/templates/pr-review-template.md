@@ -9,7 +9,9 @@ Use [engineering review](../engineering/review-standard.md). Adapt detail to sco
 - Reviewed head / base (full SHA):
 - Adopted standards, spec and protected test baseline:
 - Reviewer role (accountable PR review / independent review or acceptance / supplemental review), independence and material contributions (if any):
-- Required independent pre-merge review / CP6 scope and status (where applicable):
+- CP5 author readiness / accountable PR review status:
+- Required independent pre-merge scope, status and exact-revision decision (or N/A with rationale):
+- Applicable CP6 feature/module scope, contributing/integrated revisions and status (including pending milestone):
 - Prior review / delta (if applicable):
 - Applicable language / domain / AI risk profile references:
 
@@ -57,7 +59,7 @@ Unverified scope, required missing evidence, accepted nonblocking findings and a
 
 ### Decision
 
-APPROVE / REQUEST_CHANGES / COMMENT — state reason and next required action. Approval concerns only this exact reviewed scope/revision; non-independent approval cannot satisfy independent gates or CP6. Merge/release authority remains separate.
+APPROVE / REQUEST_CHANGES / COMMENT — state reason and next required action. Approval concerns only this exact reviewed scope/revision; non-independent approval cannot satisfy independent gates or CP6. Apply the [checkpoint applicability rules](../engineering/review-standard.md#checkpoint-applicability); record each decision separately and retain existing gates until authorized adoption. Merge/release authority remains separate.
 
 ## Re-review
 

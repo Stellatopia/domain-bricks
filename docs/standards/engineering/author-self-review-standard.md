@@ -19,7 +19,9 @@ Self-review is the author's deliberate verification of the actual deliverable ag
 | ASR-07 | Analyze confirmed findings, identify their cause where practicable, select a feasible solution, implement authorized corrections, repeat affected checks and regression, and inspect the final diff. Preserve significant failure evidence. Escalate changes requiring approval with options, impacts and verification needs. | Findings, solution/fix and test evidence, remaining blockers |
 | ASR-08 | Verify delivery completeness: spec, code, tests, contracts, docs, migration and build/configuration assets as applicable. Record the final revision, unresolved limitations and readiness disposition. | [Author self-review report](../templates/author-self-review-checklist.md) |
 
-Authors MUST perform applicable checks before claiming readiness for independent review. A mandatory failure, missing mandatory evidence or unresolved requirement ambiguity blocks readiness. Draft PRs MAY be used to discuss incomplete work, but MUST NOT be represented as ready. A nonapplicable check needs a reason; an unavailable required check is NOT TESTED, not N/A. If the author cannot execute a check, record the blocker and needed environment or authority; never fabricate results.
+Authors MUST perform applicable checks before claiming readiness for applicable review. A mandatory failure, missing mandatory evidence or unresolved requirement ambiguity blocks readiness. Draft PRs MAY be used to discuss incomplete work, but MUST NOT be represented as ready. A nonapplicable check needs a reason; an unavailable required check is NOT TESTED, not N/A. If the author cannot execute a check, record the blocker and needed environment or authority; never fabricate results.
+
+Under ASR-02/06/08, apply the [documentation standard](documentation-standard.md#writing) and [publication rules](github-management-standard.md#publication-and-evidence) to actual assets and delivery records. Preserve technical meaning, required attribution, AI-use disclosure and real evidence; avoid unnecessary collaboration context. Apply the adopted canonical context-independent asset requirements when available.
 
 ## Proportionate execution
 
@@ -31,7 +33,7 @@ Self-review MUST be solution-oriented: do not stop at reporting a verified defec
 
 ## Disposition
 
-Use READY FOR INDEPENDENT REVIEW, CHANGES REQUIRED or BLOCKED. The report may be concise for small changes but MUST identify scope, exact revision, applicable required checks, evidence, findings/disposition and limitations. For subsequent commits, review the delta, affected earlier conclusions and current evidence. Author readiness never authorizes merge or release. See [engineering review](review-standard.md).
+Use READY FOR APPLICABLE REVIEW, CHANGES REQUIRED or BLOCKED. The report may be concise for small changes but MUST identify scope, exact revision, applicable required checks, evidence, findings/disposition and limitations. For subsequent commits, review the delta, affected earlier conclusions and current evidence. Identify the next applicable review and required independent pre-merge/CP6 gates under the adopted baseline. READY FOR APPLICABLE REVIEW means author checks are complete, not accountable approval, independent review, CP6 acceptance or merge/release authorization. For a routine PR the next review may be accountable and non-independent only under adopted policy; for shared standards or other required independent scopes the independent gate remains mandatory. A future CP6 milestone remains pending until independently accepted. See [engineering review](review-standard.md).
 
 ## Rule provenance
 

@@ -11,10 +11,10 @@ Record PASS/FAIL/NOT TESTED/N/A and evidence or rationale for applicable criteri
 - [ ] Applicable [AI risk profile AIR-01–10](../engineering/ai-generated-code-review-profile.md), when AI materially contributed.
 - [ ] Risk-specific negative and real-engine tests cover the affected domain behavior.
 - [ ] On-demand review scope/evidence where applicable; apply the shared consistency checklist for regression, CI, review and evidence gates.
-- [ ] Public rights, data and release checks.
+- [ ] Public rights, data and release checks; independently understandable assets and preserved technical meaning, attribution and evidence under the [documentation](../engineering/documentation-standard.md#writing) and [publication](../engineering/github-management-standard.md#publication-and-evidence) rules, including adopted canonical context-independent asset requirements.
 
 Review decision: APPROVE / REQUEST_CHANGES / COMMENT; required missing evidence, residual risks and authorized exceptions. NOT TESTED is a check result, not a review verdict.
-Independent reproduction and authorization record (as required); distinguish non-independent PR approval from independent review/acceptance:
+Record CP5 accountable PR approval, required independent pre-merge decision and applicable CP6 acceptance separately, using the [checkpoint applicability rules](../engineering/review-standard.md#checkpoint-applicability). Identify future milestone gates as pending, not waived. Independent reproduction and authorization record (as required):
 See [review](../engineering/review-standard.md) and [conformance](../engineering/conformance-standard.md).
 
 ## Engineering review disposition
