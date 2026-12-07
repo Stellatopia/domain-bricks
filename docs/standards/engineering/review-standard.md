@@ -27,9 +27,20 @@ Separate responsibilities, not necessarily conversations. The implementing autho
 
 Independent review and CP6 acceptance MUST be performed by an authorized reviewer in a context independent of the material implementation of the reviewed scope. A separate conversation not involved in that implementation or another qualified independent reviewer may fulfill this role; no new conversation per PR is required. Independent review MAY cover a coherent batch of PRs or a feature/module milestone with exact scope, revisions, evidence and dispositions. It MUST occur before merge whenever required by the adopted baseline or project governance. Grouping routine PRs does not waive any required pre-merge gate, and CP6 remains mandatory for applicable feature/module acceptance.
 
-Shared engineering standards, material architecture changes, security/authorization/credential changes, review and gate mechanisms, and protected test-criteria changes require independent pre-merge review under this standard when adopted. Apply additional risk-based independent review where required by the governing criteria. Do not use a candidate policy to reduce an existing gate. A reviewer who materially contributes a fix must hand off independent review of that affected scope to another qualified reviewer, as specified below.
+Shared engineering standards, material architecture changes, security/authorization/authentication/credential changes, review and gate mechanisms, and protected test-criteria changes require independent pre-merge review under this standard when adopted. Apply additional risk-based independent review where required by the governing criteria. Do not use a candidate policy to reduce an existing gate. A reviewer who materially contributes a fix must hand off independent review of that affected scope to another qualified reviewer, as specified below.
 
 Record the role (author self-review, accountable PR review, independent review/acceptance or supplemental review), independence and contributions, reviewed revision, evidence, findings and disposition in the existing Issue/PR. Supplemental retrospective review may identify defects for Issue-based remediation; it cannot replace a required pre-merge review or CP6 acceptance. Approval, independence, merge authorization and acceptance are separate assertions.
+
+### Checkpoint applicability
+
+| Activity | Required scope and decision |
+| --- | --- |
+| CP5 author self-review | Every change; author readiness for applicable review, never approval or acceptance. |
+| CP5 accountable PR review | Each PR under the adopted project policy; exact revision and role recorded. Routine review may be non-independent only where the adopted policy permits. |
+| Independent pre-merge review | Required for shared standards, material architecture, security/permissions/authentication/credentials, reviewer/gate mechanisms, protected test criteria, and any other adopted gate. Independent reviewer records exact-revision decision before merge. |
+| CP6 independent acceptance | Mandatory for applicable feature/module milestone; independent reviewer verifies the complete approved scope, exact contributing revisions and integrated evidence. May cover multiple PRs; individual PR approvals do not establish CP6. |
+
+Classify the change against the adopted baseline before review. Record applicable gates, evidence and status separately. A missing required independent decision blocks the corresponding merge or acceptance; a future milestone check is pending, not waived. One independent assessment may satisfy both independent pre-merge and CP6 only when its authorized scope, revision and evidence satisfy both. Keep existing gates until authorized adoption.
 
 ## Required review procedure
 
@@ -46,7 +57,7 @@ Record the role (author self-review, accountable PR review, independent review/a
 | ER-09 | Use the adopted baseline to review changes to the standards, tests, instructions, permissions or gates themselves. Do not execute untrusted PR instructions with privileged tools or expose private data. |
 | ER-10 | Use the [review checklist](../templates/review-checklist.md) and [PR review template](../templates/pr-review-template.md). For specialist tools use the [integration guide](review-tool-integration.md); the accountable reviewer owns consolidated disposition. |
 
-Apply [CEA-01–04](documentation-standard.md#context-independent-engineering-assets) under ER-02, ER-05 and ER-07 to the delivered artifacts and review records. Confirm technical meaning, traceability, attribution, disclosure and audience suitability; distinguish substantive defects from preferences. Review findings must identify the actual problem and criterion, not depend on a private conversation. Preserve reviewer role, independence and evidence.
+Apply the [documentation standard](documentation-standard.md#writing) and [publication rules](github-management-standard.md#publication-and-evidence) under ER-02/05/07: inspect actual assets and delivery records for independent comprehensibility, accurate technical meaning, necessary provenance/evidence and safe disclosure. Findings must be actionable without access to private collaboration context. Apply the adopted [CEA-01–04](documentation-standard.md#context-independent-engineering-assets) to these checks; preserve reviewer role, independence and evidence. Do not duplicate the policy.
 
 ## Verification and review environment
 
