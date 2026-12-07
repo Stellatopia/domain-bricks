@@ -12,6 +12,7 @@ Review has two complementary objectives: requirement conformance against approve
 | --- | --- |
 | Author | CP5 self-review, fixes, verification and truthful handoff |
 | Deterministic verification | Build, tests, CI, static/security checks; evidence only |
+| Accountable PR reviewer | Formal change review and revision-bound approval under the adopting project's governance; declares role and independence |
 | External reviewer | Change, design, specification, security or evidence review within declared access and competence |
 | Independent acceptance reviewer | CP6, evaluates complete applicable criteria and issues the authorized decision; not an author of the change |
 | Merge/release authority | Enforces the adopted gate and separately authorized delivery |
@@ -19,6 +20,16 @@ Review has two complementary objectives: requirement conformance against approve
 An external tool with partial context MAY provide useful findings but MUST NOT claim complete acceptance. Reviewer independence concerns the work and decision, not merely account, model or bot identity. Independent reviewers MUST NOT approve their own material implementation. Specialized reviewers MAY supplement the accountable independent reviewer. External review and independent acceptance MAY be performed by the same qualified independent reviewer if the required scope and evidence are available. Product governance specifies mandatory reviewer identities and gates separately; this reusable standard does not select a tool, model or approval transport. CI, advisory AI opinions and self-review do not replace authorized independent acceptance.
 
 Authorized maintainers MAY request focused or broader on-demand review of a PR, commit, module or repository, including architecture, security, cross-model/harness review and independent reproduction. Record exact scope and evidence; supplementary review does not replace routine required gates.
+
+## Review context and independence
+
+Separate responsibilities, not necessarily conversations. The implementing author MUST complete self-review within the development task. Where the adopting project's approved governance permits, an authorized accountable PR review and approval MAY occur in the same development conversation or agent context as implementation, as a distinct activity after self-review. Re-read the actual PR, exact base/head, approved requirements, architecture/specification, protected test baseline and verification evidence; do not simply endorse the earlier implementation report. Explicitly disclose same-author/context review as non-independent. A different GitHub account, bot, model or tool identity alone does not establish independence.
+
+Independent review and CP6 acceptance MUST be performed by an authorized reviewer in a context independent of the material implementation of the reviewed scope. A separate conversation not involved in that implementation or another qualified independent reviewer may fulfill this role; no new conversation per PR is required. Independent review MAY cover a coherent batch of PRs or a feature/module milestone with exact scope, revisions, evidence and dispositions. It MUST occur before merge whenever required by the adopted baseline or project governance. Grouping routine PRs does not waive any required pre-merge gate, and CP6 remains mandatory for applicable feature/module acceptance.
+
+Shared engineering standards, material architecture changes, security/authorization/credential changes, review and gate mechanisms, and protected test-criteria changes require independent pre-merge review under this standard when adopted. Apply additional risk-based independent review where required by the governing criteria. Do not use a candidate policy to reduce an existing gate. A reviewer who materially contributes a fix must hand off independent review of that affected scope to another qualified reviewer, as specified below.
+
+Record the role (author self-review, accountable PR review, independent review/acceptance or supplemental review), independence and contributions, reviewed revision, evidence, findings and disposition in the existing Issue/PR. Supplemental retrospective review may identify defects for Issue-based remediation; it cannot replace a required pre-merge review or CP6 acceptance. Approval, independence, merge authorization and acceptance are separate assertions.
 
 ## Required review procedure
 
@@ -58,7 +69,7 @@ Severity and blocking are separate. Critical: severe security, integrity, data l
 
 | Decision | Condition |
 | --- | --- |
-| APPROVE | Complete independent review of exact scope/revision; all mandatory criteria pass, required evidence sufficient, no unresolved blockers |
+| APPROVE | Complete authorized accountable review of exact scope/revision, including independent review when required; all applicable mandatory criteria and evidence satisfied, no unresolved blockers. Non-independent approval must be labeled and cannot satisfy an independent gate or CP6. |
 | REQUEST_CHANGES | Confirmed blocking finding or mandatory deliverable/verification missing |
 | COMMENT | Advisory, specialist, incomplete or discussion-only review; no approval implied |
 

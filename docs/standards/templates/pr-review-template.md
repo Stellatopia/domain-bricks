@@ -2,13 +2,14 @@
 
 Use [engineering review](../engineering/review-standard.md). Adapt detail to scope and risk; retain exact revision, decision, mandatory criteria, evidence and limitations. Third-party native comments need not use this format.
 
-## Independent Engineering Review — [APPROVE | REQUEST_CHANGES | COMMENT]
+## Engineering Review — [APPROVE | REQUEST_CHANGES | COMMENT]
 
 - Requirement / Issue:
 - Review scope and exclusions:
 - Reviewed head / base (full SHA):
 - Adopted standards, spec and protected test baseline:
-- Reviewer role, independence and material contributions (if any):
+- Reviewer role (accountable PR review / independent review or acceptance / supplemental review), independence and material contributions (if any):
+- Required independent pre-merge review / CP6 scope and status (where applicable):
 - Prior review / delta (if applicable):
 - Applicable language / domain / AI risk profile references:
 
@@ -56,7 +57,7 @@ Unverified scope, required missing evidence, accepted nonblocking findings and a
 
 ### Decision
 
-APPROVE / REQUEST_CHANGES / COMMENT — state reason and next required action. Approval concerns only this exact reviewed scope/revision; merge/release authority remains separate.
+APPROVE / REQUEST_CHANGES / COMMENT — state reason and next required action. Approval concerns only this exact reviewed scope/revision; non-independent approval cannot satisfy independent gates or CP6. Merge/release authority remains separate.
 
 ## Re-review
 

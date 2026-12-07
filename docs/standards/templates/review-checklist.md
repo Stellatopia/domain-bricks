@@ -1,6 +1,6 @@
 # Review checklist
 
-Exact revision/PR, spec/test baseline and reviewer (independence/scope):
+Exact revision/PR, spec/test baseline and reviewer (role, independence, scope and material contributions); identify applicable independent pre-merge and CP6 gates:
 Record PASS/FAIL/NOT TESTED/N/A and evidence or rationale for applicable criteria. Record severity, location, reproduction and disposition for material findings, not for every passing check. Apply the [spec consistency checklist](spec-review-checklist.md) for the shared SDD gates, including pre-implementation approvals.
 
 - [ ] Requirement fidelity, approved scope and reuse.
@@ -14,7 +14,7 @@ Record PASS/FAIL/NOT TESTED/N/A and evidence or rationale for applicable criteri
 - [ ] Public rights, data and release checks.
 
 Review decision: APPROVE / REQUEST_CHANGES / COMMENT; required missing evidence, residual risks and authorized exceptions. NOT TESTED is a check result, not a review verdict.
-Independent reproduction and authorization record:
+Independent reproduction and authorization record (as required); distinguish non-independent PR approval from independent review/acceptance:
 See [review](../engineering/review-standard.md) and [conformance](../engineering/conformance-standard.md).
 
 ## Engineering review disposition
