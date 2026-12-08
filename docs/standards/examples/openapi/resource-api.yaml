@@ -1,0 +1,129 @@
+openapi: 3.1.1
+info:
+  title: Synthetic Group API
+  version: 1.0.0
+  description: Illustrative contract only. No deployed endpoint or runtime is supplied.
+paths:
+  /v1/groups/{id}/join:
+    post:
+      operationId: joinGroup
+      description: Join the group as the authenticated principal. A matching authorized replay returns the committed result; incompatible key reuse conflicts. Success requires confirmed commit.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      responses:
+        '200':
+          description: Committed membership or authorized matching replay.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Membership'
+              example:
+                group_id: group-001
+                membership_id: membership-001
+                status: active
+        '400':
+          description: Invalid identifier or missing/invalid key.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Authentication required.
+          headers:
+            WWW-Authenticate:
+              required: true
+              schema:
+                type: string
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Operation denied.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Group not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Incompatible replay or domain conflict.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: urn:example:problem:idempotency-conflict
+                title: Idempotency conflict
+                status: 409
+                code: IDEMPOTENCY_CONFLICT
+        '503':
+          description: Dependency unavailable; use the same key for any safe retry.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Unexpected failure; resolve ambiguous outcomes before retrying.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    Membership:
+      type: object
+      required: [group_id, membership_id, status]
+      properties:
+        group_id:
+          type: string
+          minLength: 1
+        membership_id:
+          type: string
+          minLength: 1
+        status:
+          const: active
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+        code:
+          type: string
+        trace_id:
+          type: string
