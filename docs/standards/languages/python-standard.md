@@ -20,7 +20,7 @@ async def get_profile(repo: ProfileRepository, principal: Principal,
 Types/exceptions are illustrative; get_authorized must enforce resource scope in the owning service/query. Use parameterized SQL, explicit transaction context, rollback on failure and engine-specific error mapping. API schemas are distinct from persistence. Do not pass session objects across inappropriate task/thread boundaries.
 
 ## Verification
-Use approved unittest/pytest runner, parameterized cases, isolated fixtures and async cancellation tests. Candidate formatter/lint/type checker (ruff, mypy or alternatives) selected per spec. Run unit/contract/real-engine tests, check imports, lock/dependency vulnerabilities and build reproducibility; examples not executed. See [common](common-standard.md), [references](../references.md).
+Use approved unittest/pytest runner, parameterized cases, isolated fixtures and async cancellation tests. Candidate formatter/lint/type checker (ruff, mypy or alternatives) selected per spec. Run applicable tests under the [testing standard](../engineering/testing-standard.md), including required real-engine checks, and check imports, lock/dependency vulnerabilities and build reproducibility; examples not executed. See [common](common-standard.md), [references](../references.md).
 
 ## Review profile
 
