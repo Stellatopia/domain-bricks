@@ -16,7 +16,11 @@ Use MUST, MUST NOT, SHOULD, SHOULD NOT and MAY in their RFC 2119 / RFC 8174 mean
 
 Requirements identify the actor or component, condition, behavior and outcome. Prefer stable requirement or scenario identifiers where needed for tracing tests. State observable success and failure behavior. Link authoritative OpenAPI, Protobuf or other machine-readable interface definitions rather than copying complete schemas into prose.
 
+Apply the [context-independent asset requirements](documentation-standard.md#context-independent-engineering-assets) to specifications and acceptance criteria. Use stable capability and behavior identifiers; retain conditions, normative strength, rationale and traceability without requiring access to the originating discussion.
+
 ## Evolution
+
+Living Architecture defines structural decisions and constraints; the living specification defines testable behavior. When architecture changes affect the capability, approve the architecture delta and related specification/test baseline before implementation. Reference the owning architecture and contracts rather than duplicating their definitions.
 
 For a behavior change, prepare and obtain approval of the relevant living spec delta before implementation begins. Record the approved spec and test baseline revisions in the Issue or PR; deliver the resulting spec, code and tests together. Review substantive changes to that baseline before implementing the revised behavior. Existing specifications are examined even for a code-only fix. A pure refactor or a fix that restores existing specified behavior may keep the specification unchanged; record that conclusion in the PR and provide appropriate regression evidence. A change to an approved behavior or protected test baseline requires authorized review.
 

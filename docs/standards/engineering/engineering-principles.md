@@ -9,5 +9,6 @@ Proposed Standard V0.1 · Applies to Human and Agent contributors.
 5. Secure, reproducible execution: explicit permissions, versioned dependencies, deterministic fixtures, isolated test data, scoped transactions and resource budgets.
 6. Evidence and evolution: record exact revisions, regressions, errors and limitations. Version breaking changes and migration plans; keep rollback/forward recovery.
 7. Public disclosure: generalize technical requirements and protect private data/credentials in all public assets.
+8. Context-independent engineering assets: express durable technical meaning independently of transient collaboration context; preserve rationale, provenance and evidence. Apply [CEA-01–04](documentation-standard.md#context-independent-engineering-assets).
 
 Review: every substantive spec identifies ownership, alternative reuse, risk, tests and evidence; exceptions require reviewer approval. Example: use a vetted identity provider adapter, then implement business authorization within the owning module rather than rebuilding credential security.

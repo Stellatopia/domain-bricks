@@ -10,6 +10,8 @@ Use Epic for a capability domain, Feature for a functional deliverable, Task for
 
 Issues record purpose, scope, acceptance criteria, affected spec references, dependencies and relevant evidence; use only sections that add value. Requirements, progress and priority stay in Issues/Projects rather than duplicated PRD, roadmap or status files. Approved baseline snapshots may be retained for traceability, not as a second operational tracker.
 
+Apply [CEA-01–04](documentation-standard.md#context-independent-engineering-assets) to Issue content, PRs, review comments, commits and releases. Record engineering decisions, evidence, contribution and required disclosure in the appropriate visibility boundary; link stable records rather than reproducing temporary conversation context. Preserve historical records and approvals; corrections use normal authorized changes, not shared-history rewrites.
+
 ## Delivery and review
 
 Use an authorized topic branch and PR. Review and merge require the applicable authorization. Link the Issue, relevant spec, code and test changes, validation and review disposition. Commit messages describe cohesive changes; use local amend/squash and the adopted PR merge policy to maintain coherent history. Preserve provenance and independent acceptance. Follow approved repository access, branch protection, merge policy and status transitions. Shared history rewrites, repository deletion and visibility changes require separate authorization.
