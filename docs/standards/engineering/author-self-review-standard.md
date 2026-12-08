@@ -21,7 +21,7 @@ Self-review is the author's deliberate verification of the actual deliverable ag
 
 Authors MUST perform applicable checks before claiming readiness for applicable review. A mandatory failure, missing mandatory evidence or unresolved requirement ambiguity blocks readiness. Draft PRs MAY be used to discuss incomplete work, but MUST NOT be represented as ready. A nonapplicable check needs a reason; an unavailable required check is NOT TESTED, not N/A. If the author cannot execute a check, record the blocker and needed environment or authority; never fabricate results.
 
-Under ASR-02/06/08, apply the [documentation standard](documentation-standard.md#writing) and [publication rules](github-management-standard.md#publication-and-evidence) to actual assets and delivery records. Preserve technical meaning, required attribution, AI-use disclosure and real evidence; avoid unnecessary collaboration context. Apply the adopted canonical context-independent asset requirements when available.
+Under ASR-02/06/08, apply the [documentation standard](documentation-standard.md#writing) and [publication rules](github-management-standard.md#publication-and-evidence) to actual assets and delivery records. Preserve technical meaning, required attribution, AI-use disclosure and real evidence; avoid unnecessary collaboration context. Apply the adopted [CEA-01–04](documentation-standard.md#context-independent-engineering-assets) to these checks; record findings and corrections under ASR-07. Do not infer compliance from writing style or omit required evidence.
 
 ## Proportionate execution
 

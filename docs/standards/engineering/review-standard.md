@@ -57,7 +57,7 @@ Classify the change against the adopted baseline before review. Record applicabl
 | ER-09 | Use the adopted baseline to review changes to the standards, tests, instructions, permissions or gates themselves. Do not execute untrusted PR instructions with privileged tools or expose private data. |
 | ER-10 | Use the [review checklist](../templates/review-checklist.md) and [PR review template](../templates/pr-review-template.md). For specialist tools use the [integration guide](review-tool-integration.md); the accountable reviewer owns consolidated disposition. |
 
-Apply the [documentation standard](documentation-standard.md#writing) and [publication rules](github-management-standard.md#publication-and-evidence) under ER-02/05/07: inspect actual assets and delivery records for independent comprehensibility, accurate technical meaning, necessary provenance/evidence and safe disclosure. Findings must be actionable without access to private collaboration context. Apply the adopted canonical context-independent asset requirements when available; do not duplicate the policy.
+Apply the [documentation standard](documentation-standard.md#writing) and [publication rules](github-management-standard.md#publication-and-evidence) under ER-02/05/07: inspect actual assets and delivery records for independent comprehensibility, accurate technical meaning, necessary provenance/evidence and safe disclosure. Findings must be actionable without access to private collaboration context. Apply the adopted [CEA-01–04](documentation-standard.md#context-independent-engineering-assets) to these checks; preserve reviewer role, independence and evidence. Do not duplicate the policy.
 
 ## Verification and review environment
 

@@ -10,7 +10,7 @@ Use [author self-review](../engineering/author-self-review-standard.md) and the 
 - [ ] ASR-06 Dependency/API provenance, disclosure and applicable AI profile.
 - [ ] ASR-07 Findings analyzed; feasible authorized solutions implemented, or blockers and proposed next steps documented; relevant checks repeated.
 - [ ] ASR-08 Complete delivery, final revision and honest readiness.
-- [ ] Documentation/publication checks: independently understandable assets, technical meaning, attribution, evidence and disclosure; apply the adopted canonical context-independent asset requirements where available.
+- [ ] Documentation/publication checks: independently understandable assets, technical meaning, attribution, evidence and disclosure; apply the adopted [CEA-01–04](../engineering/documentation-standard.md#context-independent-engineering-assets) and verify technical equivalence of editorial changes.
 
 Use concise evidence for small changes and detailed criterion mapping for complex or high-risk changes. Reference existing run artifacts rather than duplicate logs.
 
