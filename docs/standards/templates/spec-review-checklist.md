@@ -3,9 +3,9 @@
 Apply relevant checks to the exact PR revision or, for CP6, the exact integrated feature/module revision and contributing PR revisions. Identify checkpoint, reviewer role and adopted baseline. Record PASS, FAIL, NOT TESTED or N/A with evidence or rationale for each applicable check. A mandatory check must pass before acceptance.
 
 - [ ] The linked Issue defines the approved scope and acceptance criteria.
-- [ ] The relevant living specs were inspected; changes or an explicit unchanged-spec rationale are traceable.
-- [ ] Where applicable, the spec delta and protected test baseline were approved before product implementation, with traceable approval evidence.
-- [ ] Behavior, contracts, ownership, invariants and key logic agree across the spec and implementation.
+- [ ] The relevant Living Architecture and living specs were inspected; changes or explicit unchanged-architecture/spec rationale are traceable.
+- [ ] Where applicable, the architecture/spec deltas and protected test baseline were approved before product implementation, with traceable approval evidence.
+- [ ] Behavior, contracts, ownership, invariants and key logic agree across the architecture, spec and implementation; architecture changes record rationale, trade-offs and affected consumers.
 - [ ] Tests trace the affected behavior, including applicable error, security and boundary cases.
 - [ ] Test baseline changes have independent approval; applicable Red/Green, real dependency, regression and CI evidence is present.
 - [ ] User-facing and technical documentation, interface references and visual assets remain accurate and linked.
