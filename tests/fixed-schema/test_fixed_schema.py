@@ -18,7 +18,8 @@ class FixedSchemaTest(unittest.TestCase):
         cls.client = [
             "mysql", f"--defaults-file={options.resolve()}", "--batch", "--raw",
             "--skip-column-names", "--skip-reconnect", "--skip-force",
-            "--local-infile=0", "--connect-timeout=5", f"--database={cls.database}",
+            "--local-infile=0", "--default-character-set=utf8mb4",
+            "--connect-timeout=5", f"--database={cls.database}",
         ]
         identity = cls.read("SELECT VERSION(), @@version_comment, DATABASE()")
         if len(identity) != 1:
@@ -31,8 +32,12 @@ class FixedSchemaTest(unittest.TestCase):
         if tables not in ([], ["catalog_records"]):
             raise RuntimeError("Unexpected tables in test schema")
         cls.has_table = bool(tables)
-        if cls.has_table and cls.read("SELECT COUNT(*) FROM catalog_records") != ["0"]:
-            raise RuntimeError("Test table must be empty")
+        if cls.has_table:
+            if cls.read("SELECT ENGINE FROM information_schema.TABLES "
+                        "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='catalog_records'") != ["InnoDB"]:
+                raise RuntimeError("Refuse writes to a non-InnoDB test table")
+            if cls.read("SELECT COUNT(*) FROM catalog_records") != ["0"]:
+                raise RuntimeError("Test table must be empty")
 
     @classmethod
     def execute(cls, sql):
@@ -84,10 +89,15 @@ class FixedSchemaTest(unittest.TestCase):
             "note\tvarchar(200)\tYES\t<NULL>",
         ])
         self.assertEqual(self.read(
-            "SELECT CONSTRAINT_TYPE FROM information_schema.TABLE_CONSTRAINTS "
+            "SELECT COLLATION_NAME FROM information_schema.COLUMNS "
+            "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='catalog_records' AND COLUMN_NAME='code'"
+        ), ["utf8mb4_0900_as_cs"])
+        self.assertEqual(self.read(
+            "SELECT CONSTRAINT_TYPE,CONSTRAINT_NAME FROM information_schema.TABLE_CONSTRAINTS "
             "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='catalog_records' "
             "ORDER BY CONSTRAINT_TYPE"
-        ), ["CHECK", "PRIMARY KEY", "UNIQUE"])
+        ), ["CHECK\tck_catalog_records_enabled", "PRIMARY KEY\tPRIMARY",
+            "UNIQUE\tuq_catalog_records_code"])
 
     def test_required_and_defaults(self):
         self.valid("INSERT INTO catalog_records(id,code,label,quantity) "

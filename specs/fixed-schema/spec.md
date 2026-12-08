@@ -13,10 +13,10 @@ The asset is a versioned migration at src/fixed-schema/migrations/V0001__create_
 | Field | MySQL type | Null/default | Constraint |
 | --- | --- | --- | --- |
 | id | BIGINT UNSIGNED | NOT NULL, no default | primary key, caller assigned |
-| code | VARCHAR(64) | NOT NULL, no default | named unique constraint |
+| code | VARCHAR(64) | NOT NULL, no default | named unique constraint uq_catalog_records_code |
 | label | VARCHAR(80) | NOT NULL, no default | typed length |
 | quantity | INT UNSIGNED | NOT NULL, no default | nonnegative integer, engine range |
-| enabled | TINYINT UNSIGNED | NOT NULL, DEFAULT 1 | named CHECK, 0 or 1 |
+| enabled | TINYINT UNSIGNED | NOT NULL, DEFAULT 1 | named CHECK ck_catalog_records_enabled, 0 or 1 |
 | note | VARCHAR(200) | NULL, DEFAULT NULL | optional text |
 
 All fields use native engine typing. The approved connection uses strict SQL mode for writes; coercion/rounding outside the supported contract is not an application validation API. No implicit table recreation, auto-migration, cross-owner write, triggers, external effects or application runtime.
