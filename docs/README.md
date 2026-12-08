@@ -16,4 +16,6 @@ The Development Kit is an independently usable engineering standards collection.
 | Examples | [CRUD](standards/examples/entity-crud-example.md), [domain command](standards/examples/domain-command-example.md), [migration](standards/examples/migration-example.md), [OpenAPI contract](standards/examples/openapi/resource-api.yaml) |
 | Templates | [living spec](standards/templates/spec-template.md), [change plan](standards/templates/change-plan.md), [spec consistency review](standards/templates/spec-review-checklist.md), [module](standards/templates/module-design.md), [entity](standards/templates/entity-design.md), [API](standards/templates/api-contract.md), [migration](standards/templates/database-migration.md), [test](standards/templates/test-design.md), [review](standards/templates/review-checklist.md), [author self-review](standards/templates/author-self-review-checklist.md), [PR review report](standards/templates/pr-review-template.md) |
 
+Executable development environment assets are kept outside the standards: [Python and PostgreSQL local development environment](../environments/python-postgresql/README.md) (DB-F51; setup, lifecycle, connection and verification).
+
 [Project](../README.md)
