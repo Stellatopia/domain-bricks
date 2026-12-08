@@ -20,7 +20,7 @@ Record the CP1 disposition and reviewed revision in the existing Issue or PR. Re
 - [ ] The relevant Living Architecture and living specs were inspected; changes or explicit unchanged-architecture/spec rationale are traceable.
 - [ ] Where applicable, the architecture/spec deltas and protected test baseline were approved before product implementation, with traceable approval evidence.
 - [ ] Behavior, contracts, ownership, invariants and key logic agree across the architecture, spec and implementation; architecture changes record rationale, trade-offs and affected consumers.
-- [ ] Tests trace the affected behavior, including applicable error, security and boundary cases.
+- [ ] Tests trace the affected behavior, including applicable error, security and boundary cases; reuse, test scope and effective coverage satisfy the [testing standard](../engineering/testing-standard.md).
 - [ ] Test baseline changes have independent approval; applicable Red/Green, real dependency, regression and CI evidence is present.
 - [ ] User-facing and technical documentation, interface references and visual assets remain accurate and linked.
 - [ ] Actual results, skipped/not-run checks and limitations are identified; unresolved required failures block acceptance.
