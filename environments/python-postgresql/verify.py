@@ -88,9 +88,10 @@ def load_config(environment):
     return config
 
 
-def read_password(environment):
-    # libpq passfile field order: host:port:database:user:password.
-    line = (F51_HOME / "secrets" / f"{environment}.passfile").read_text().strip()
+def read_password(config):
+    # Extract the generated single-entry credential for negative tests.
+    # Cross-database attempts must authenticate before CONNECT is denied.
+    line = Path(config["PGPASSFILE"]).read_text().strip()
     fields = re.split(r"(?<!\\):", line, maxsplit=4)
     return fields[4].replace("\\:", ":").replace("\\\\", "\\")
 
@@ -104,6 +105,21 @@ def connection_parameters(config, password, dbname=None):
         "password": password,
         "connect_timeout": CONNECT_TIMEOUT_SECONDS,
     }
+
+
+def consumer_parameters(config):
+    """Use the same native passfile selection as the documented consumer."""
+    passfile = Path(config["PGPASSFILE"])
+    if (
+        not passfile.is_file()
+        or passfile.parent.stat().st_mode & 0o777 != 0o700
+        or passfile.stat().st_mode & 0o777 != 0o600
+    ):
+        raise ValueError("runtime passfile requires a 0700 directory and a 0600 file")
+    parameters = connection_parameters(config, None)
+    del parameters["password"]
+    parameters["passfile"] = str(passfile)
+    return parameters
 
 
 def connect(config, password, dbname=None, autocommit=False):
@@ -141,9 +157,12 @@ def attempt(config, password, dbname=None):
         return failure
 
 
-def identity(config, password):
+def identity(config):
+    import psycopg
 
-    with connect(config, password) as conn:
+    with psycopg.connect(
+        **consumer_parameters(config), options="-c statement_timeout=5000"
+    ) as conn:
         row = conn.execute(
             """
             SELECT current_database(), current_user, current_schema(), version(),
@@ -264,11 +283,11 @@ def worker(args):
     if not re.fullmatch(r"[0-9a-f]{12}", run_id):
         raise ValueError("run id must be 12 lowercase hex digits")
     config = load_config(args.environment)
-    password = read_password(args.environment)
+    password = read_password(config)
     result = {}
     try:
         if args.operation == "identity":
-            result = identity(config, password)
+            result = identity(config)
         elif args.operation == "connect":
             result = {"failure": attempt(config, password)}
         elif args.operation == "cross":
@@ -442,7 +461,7 @@ def server_rss_mib():
             # Fields after the command: state, parent pid, ... (rss is 22nd).
             fields = (process / "stat").read_text().rsplit(") ", 1)[1].split()
             if process.name == postmaster or fields[1] == postmaster:
-                total += int(fields[21]) * os.sysconf("SC_PAGE_SIZE")
+                total += int(fields[19]) * os.sysconf("SC_PAGE_SIZE")
         except (OSError, IndexError):
             continue  # the process exited while being inspected
     return round(total / 2**20, 1)
