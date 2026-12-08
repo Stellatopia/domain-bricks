@@ -52,7 +52,7 @@ The server listens on `127.0.0.1:PG_PORT` (default 5432) only, with `shared_buff
 environments/python-postgresql/setup.sh install
 ```
 
-The command downloads and unpacks the packages, initializes the cluster, starts it, generates the passwords and configuration, provisions the roles and databases, and creates the virtual environments. Re-running it leaves existing packages, cluster, secrets and databases unchanged.
+The command downloads and unpacks the packages, initializes the cluster, starts it, generates the passwords and configuration, provisions the roles and databases, and creates the virtual environments. On a cluster that already has the roles and databases it verifies the provisioned state against the isolation contract instead of provisioning again. It exits non-zero, without dropping or changing data, when provisioning is incomplete, a login has no passfile, the cluster does not answer on `PG_PORT`, or the provisioned state differs from the contract.
 
 ## Lifecycle
 
@@ -87,20 +87,24 @@ To remove the environment: `setup.sh stop`, then delete `F51_HOME`.
 ## Verification
 
 ```bash
-python3 environments/python-postgresql/verify.py
+python3 environments/python-postgresql/verify.py              # without F51-05
+python3 environments/python-postgresql/verify.py --lifecycle  # with F51-05
 ```
 
-The probe uses synthetic fixtures named with a per-run identifier, removes them, and exits non-zero when any check fails. `--no-lifecycle` skips F51-05. F51-05 stops and starts the delivered cluster, so run it only inside an authorized lifecycle window.
+The probe uses synthetic fixtures named with a per-run identifier and removes them on every path, including failed and aborted runs; it removes nothing else. Exit status is 0 when every check passed, 1 when a check failed and 2 when no check failed but a required check was not executed (`NOT TESTED`).
+
+- F51-03 to F51-05 create fixtures in the four delivered databases. The probe therefore runs them only when each database holds nothing but the schema `public`; otherwise the precondition check fails and no fixture is created. Full verification needs an authorized, not yet used environment.
+- F51-05 stops and starts the delivered cluster. It runs only with `--lifecycle`, inside an authorized lifecycle window, when no earlier check failed and no other client is connected.
 
 | Scenario | Checks in `verify.py` output |
 | --- | --- |
 | F51-01 Toolchain | `toolchain_and_isolated_environments`: uv, interpreter, driver and libpq versions; distinct virtual environments per product |
 | F51-02 Startup and connection | `service_ready`, `secrets_permission_restricted`, `catalog_grants[...]`, `identity[...]` for each environment |
-| F51-03 Read/write | `python_driver_read_write[...]`: parameterized insert, select, update and delete, each committed and observed over a new connection |
+| F51-03 Read/write | `empty_environment_precondition`, `python_driver_read_write[...]`: parameterized insert, select, update and delete, each committed and observed over a new connection |
 | F51-04 Isolation | 12 `cross[...]` connection denials, `bad_credentials[...]`, `forbidden[...]` (CREATE DATABASE, CREATE ROLE, CREATE SCHEMA, CREATE TABLE, CREATE TEMP TABLE, reading an unauthorized schema, connecting to the maintenance database) |
-| F51-05 Stop/start | `authorized_stop`, `no_connections_accepted_while_stopped`, `authorized_start`, `own_database_after_start[...]`, `committed_marker_survives[...]`, 12 `cross_denied_after_start[...]` |
-| F51-06 Cleanup and resources | `cleanup[...]`, `no_fixture_residue`, `delivered_databases_preserved`, `service_available_after_cleanup`; `resources_before`/`resources_after` lines |
+| F51-05 Stop/start | `stop`, `no_connections_accepted_while_stopped`, `start`, `own_database_after_start[...]`, `committed_marker_survives[...]`, 12 `cross_denied_after_start[...]` |
+| F51-06 Cleanup and resources | `cleanup`, `no_probe_object_residue`, `delivered_databases_preserved`, `service_available_after_cleanup`; `resources_before`/`resources_after` lines |
 
-A rejected connection is classified by the message the server returns (`database_connect_denied`, `credentials_rejected`, `server_unavailable`), because the driver does not expose the SQLSTATE of a connection-time rejection; statements that fail after connecting are asserted on SQLSTATE `42501`. The `SUMMARY` lines give passed and failed counts per scenario.
+A rejected connection is classified by the message the server returns (`database_connect_denied`, `credentials_rejected`, `server_unavailable`), because the driver does not expose the SQLSTATE of a connection-time rejection; statements that fail after connecting are asserted on SQLSTATE `42501`. The `SUMMARY` lines give passed, failed and not-tested counts per scenario.
 
 See [DB-F51](https://github.com/Stellatopia/domain-bricks/issues/38) for the executed results and environment record.

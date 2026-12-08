@@ -50,7 +50,7 @@ REVOKE ALL ON DATABASE lore_library_dev FROM PUBLIC;
 GRANT CONNECT ON DATABASE lore_library_dev TO lore_library_dev;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 GRANT USAGE ON SCHEMA public TO lore_library_dev;
-ALTER DEFAULT PRIVILEGES GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO lore_library_dev;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO lore_library_dev;
 ALTER ROLE lore_library_dev SET search_path = public;
 
 \connect lore_library_test
@@ -58,7 +58,7 @@ REVOKE ALL ON DATABASE lore_library_test FROM PUBLIC;
 GRANT CONNECT ON DATABASE lore_library_test TO lore_library_test;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 GRANT USAGE ON SCHEMA public TO lore_library_test;
-ALTER DEFAULT PRIVILEGES GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO lore_library_test;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO lore_library_test;
 ALTER ROLE lore_library_test SET search_path = public;
 
 \connect ai_compose_kit_dev
@@ -66,7 +66,7 @@ REVOKE ALL ON DATABASE ai_compose_kit_dev FROM PUBLIC;
 GRANT CONNECT ON DATABASE ai_compose_kit_dev TO ai_compose_kit_dev;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 GRANT USAGE ON SCHEMA public TO ai_compose_kit_dev;
-ALTER DEFAULT PRIVILEGES GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO ai_compose_kit_dev;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO ai_compose_kit_dev;
 ALTER ROLE ai_compose_kit_dev SET search_path = public;
 
 \connect ai_compose_kit_test
@@ -74,5 +74,5 @@ REVOKE ALL ON DATABASE ai_compose_kit_test FROM PUBLIC;
 GRANT CONNECT ON DATABASE ai_compose_kit_test TO ai_compose_kit_test;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 GRANT USAGE ON SCHEMA public TO ai_compose_kit_test;
-ALTER DEFAULT PRIVILEGES GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO ai_compose_kit_test;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO ai_compose_kit_test;
 ALTER ROLE ai_compose_kit_test SET search_path = public;

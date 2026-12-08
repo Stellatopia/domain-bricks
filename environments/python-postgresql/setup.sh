@@ -163,13 +163,49 @@ EOF
 	echo "Configuration in $F51_HOME/config, secrets in $F51_HOME/secrets"
 }
 
+provisioned_counts() {
+	admin_psql -d postgres -Atc "SELECT (SELECT count(*) FROM pg_roles WHERE rolname IN ('lore_library_dev', 'lore_library_test', 'ai_compose_kit_dev', 'ai_compose_kit_test')), (SELECT count(*) FROM pg_database WHERE datname IN ('lore_library_dev', 'lore_library_test', 'ai_compose_kit_dev', 'ai_compose_kit_test'))"
+}
+
+verify_provisioned() {
+	# Prints each environment whose catalog state violates the isolation
+	# contract documented in README.md and returns non-zero if there is any.
+	local name state failed=0
+	state="$(admin_psql -d postgres -Atc "SELECT NOT has_database_privilege('public', 'postgres', 'CONNECT'), NOT has_database_privilege('public', 'template1', 'CONNECT'); SELECT count(*) FROM pg_auth_members m JOIN pg_roles r ON r.oid = m.member WHERE r.rolname IN ('lore_library_dev', 'lore_library_test', 'ai_compose_kit_dev', 'ai_compose_kit_test')")"
+	if [[ "$state" != $'t|t\n0' ]]; then
+		echo "maintenance databases or role memberships differ from the contract: $(echo "$state" | tr '\n' ' ')"
+		failed=1
+	fi
+	for name in "${ENVIRONMENTS[@]}"; do
+		state="$(admin_psql -d "$name" -Atc "SELECT has_database_privilege('$name', current_database(), 'CONNECT'), NOT has_database_privilege('public', current_database(), 'CONNECT'), has_schema_privilege('$name', 'public', 'USAGE'), NOT has_schema_privilege('public', 'public', 'USAGE'), NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND NOT rolreplication AND NOT rolbypassrls, (SELECT array_agg(DISTINCT e.privilege_type ORDER BY e.privilege_type) = ARRAY['DELETE', 'INSERT', 'SELECT', 'UPDATE'] FROM pg_default_acl d CROSS JOIN LATERAL aclexplode(d.defaclacl) e WHERE d.defaclnamespace = 'public'::regnamespace AND e.grantee = r.oid) FROM pg_roles r WHERE rolname = '$name'")"
+		if [[ "$state" != "t|t|t|t|t|t" ]]; then
+			echo "$name differs from the contract (connect,PUBLIC_connect,schema_usage,PUBLIC_schema_usage,least_privilege,default_table_privileges expected t|t|t|t|t|t): '$state'"
+			failed=1
+		fi
+	done
+	return "$failed"
+}
+
+# provision.sql commits the roles before it creates the databases, so an
+# interrupted run can leave a partial state. install either provisions a
+# cluster without roles and databases or verifies a complete one. It never
+# reports ready for a partial or mismatched state and never drops data.
 provision() {
-	local name variable password existing
-	existing="$(admin_psql -d postgres -Atc "SELECT count(*) FROM pg_roles WHERE rolname IN ('lore_library_dev', 'lore_library_test', 'ai_compose_kit_dev', 'ai_compose_kit_test')")"
-	if [[ "$existing" != 0 ]]; then
-		echo "Roles already provisioned; databases left unchanged"
+	local counts roles databases name variable password
+	counts="$(provisioned_counts)"
+	roles="${counts%%|*}"
+	databases="${counts##*|}"
+	if [[ "$roles" != 0 || "$databases" != 0 ]]; then
+		[[ "$roles" == 4 && "$databases" == 4 ]] || die "provisioning is incomplete ($roles of 4 roles, $databases of 4 databases); remove the state directory of a disposable environment or repair with an authorized migration"
+		for name in "${ENVIRONMENTS[@]}"; do
+			[[ -f "$F51_HOME/secrets/$name.passfile" ]] || die "login $name exists but its passfile is missing; restore the passfile or rotate the password with authorization"
+		done
+		write_configuration
+	verify_provisioned || die "the provisioned state violates the isolation contract"
+		echo "Roles and databases already provisioned and verified"
 		return
 	fi
+	write_configuration
 	for name in "${ENVIRONMENTS[@]}"; do
 		variable="F51_PW_${name^^}"
 		password="$(cut -d: -f5- "$F51_HOME/secrets/$name.passfile")"
@@ -178,7 +214,8 @@ provision() {
 	done
 	admin_psql -d postgres -f "$HERE/provision.sql"
 	for variable in "${!F51_PW_@}"; do unset "$variable"; done
-	echo "Roles and databases provisioned"
+	verify_provisioned || die "provisioning did not produce the contracted state"
+	echo "Roles and databases provisioned and verified"
 }
 
 create_venvs() {
@@ -200,7 +237,7 @@ install)
 	install_postgres
 	init_cluster
 	"$PG_APP/bin/pg_ctl" -D "$PG_DATA" status >/dev/null 2>&1 || start
-	write_configuration
+	status || die "the cluster in $PG_DATA does not answer on port $PG_PORT; set PG_PORT to the cluster's port"
 	provision
 	create_venvs
 	echo "DB-F51 environment ready in $F51_HOME"

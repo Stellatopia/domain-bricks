@@ -3,15 +3,18 @@
 
 Run with any Python 3 interpreter after setup.sh install:
 
-    python3 verify.py            # all scenarios, including stop/start
-    python3 verify.py --no-lifecycle
+    python3 verify.py              # F51-01..04 and F51-06; F51-05 is NOT TESTED (exit 2)
+    python3 verify.py --lifecycle  # also stop and start the cluster for F51-05
 
 The controller uses only the standard library. Database work for an
 environment runs in that product's virtual environment (worker mode), so every
 connection is made by the product interpreter, configuration and driver.
 Credentials are read from the passfiles under F51_HOME and never printed.
 
-Exit status is 0 only when every check passes.
+F51-03 to F51-05 create and remove fixtures in the four delivered databases and
+therefore run only when those databases are empty. Exit status is 0 when every
+check passed, 1 when a check failed and 2 when none failed but a required
+check was not executed.
 """
 
 import argparse
@@ -223,16 +226,18 @@ def read_write(config, password, run_id):
 
 def forbidden_statements(config, password, run_id):
     """Each statement MUST fail with insufficient privilege; the connection
-    uses autocommit because CREATE DATABASE cannot run in a transaction."""
+    uses autocommit because CREATE DATABASE cannot run in a transaction. Every
+    object name carries the run identifier so that cleanup can remove exactly
+    what an unexpectedly successful statement created."""
     import psycopg
 
     outcome = {}
     statements = {
-        "create_database": f"CREATE DATABASE f51_forbidden_{run_id}",
+        "create_database": f"CREATE DATABASE f51_forbidden_{run_id}_db",
         "create_role": f"CREATE ROLE f51_forbidden_{run_id}",
-        "create_schema": "CREATE SCHEMA f51_forbidden",
-        "create_table": "CREATE TABLE public.f51_forbidden (id integer)",
-        "create_temp_table": "CREATE TEMP TABLE f51_forbidden (id integer)",
+        "create_schema": f"CREATE SCHEMA f51_forbidden_{run_id}",
+        "create_table": f"CREATE TABLE public.f51_forbidden_{run_id} (id integer)",
+        "create_temp_table": f"CREATE TEMP TABLE f51_forbidden_{run_id} (id integer)",
         "read_admin_schema": f"SELECT count(*) FROM f51_admin_{run_id}.f51_guard_{run_id}",
     }
     with connect(config, password, autocommit=True) as conn:
@@ -291,19 +296,31 @@ def worker(args):
 # --- controller -------------------------------------------------------------
 
 
+PASS, FAIL, NOT_TESTED = "PASS", "FAIL", "NOT TESTED"
+
+
 class Report:
     def __init__(self):
         self.checks = []
+        self.scenario = "F51-01"
+
+    def _record(self, scenario, state, name, detail):
+        self.checks.append((scenario, state))
+        print(f"{scenario} {name}: {state} ({detail})")
 
     def check(self, scenario, name, ok, detail):
-        self.checks.append((scenario, ok))
-        print(f"{scenario} {name}: {'PASS' if ok else 'FAIL'} ({detail})")
+        self._record(scenario, PASS if ok else FAIL, name, detail)
 
-    def skipped(self, scenario, name, reason):
-        self.check(scenario, name, False, f"not executed: {reason}")
+    def not_tested(self, scenario, name, reason):
+        """A required check that could not be executed (not an observed
+        failure)."""
+        self._record(scenario, NOT_TESTED, name, f"not executed: {reason}")
 
     def failures(self):
-        return [check for check in self.checks if not check[1]]
+        return [check for check in self.checks if check[1] == FAIL]
+
+    def untested(self):
+        return [check for check in self.checks if check[1] == NOT_TESTED]
 
 
 def local_env():
@@ -466,9 +483,60 @@ def interpreter_facts(product):
     return json.loads(result.stdout)
 
 
+def user_objects(environment):
+    """Relations outside system schemas and user schemas in one delivered
+    database; '0|1' means it holds nothing but the schema public."""
+    return admin(
+        "SELECT (SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+        "         WHERE n.nspname NOT IN ('pg_catalog', 'information_schema') "
+        "           AND c.relkind IN ('r', 'v', 'm', 'p', 'S')), "
+        "       (SELECT count(*) FROM pg_namespace "
+        "         WHERE nspname NOT LIKE 'pg\\_%' AND nspname <> 'information_schema');",
+        environment,
+    )
+
+
+def other_client_connections():
+    return admin(
+        "SELECT count(*) FROM pg_stat_activity "
+        "WHERE backend_type = 'client backend' AND pid <> pg_backend_pid()"
+    )
+
+
+def cleanup(run_id):
+    """Remove every object the probe may have created in this run, including
+    what an unexpectedly successful forbidden statement left behind. Returns
+    the errors of statements that failed; other objects are never touched."""
+    errors = []
+    in_database = (
+        f"DROP TABLE IF EXISTS public.f51_rw_{run_id};\n"
+        f"DROP TABLE IF EXISTS public.f51_persist_{run_id};\n"
+        f"DROP TABLE IF EXISTS public.f51_forbidden_{run_id};\n"
+        f"DROP SCHEMA IF EXISTS f51_admin_{run_id} CASCADE;\n"
+        f"DROP SCHEMA IF EXISTS f51_forbidden_{run_id} CASCADE;\n"
+    )
+    in_cluster = (
+        f"DROP DATABASE IF EXISTS f51_forbidden_{run_id}_db;\n"
+        f"DROP ROLE IF EXISTS f51_forbidden_{run_id};\n"
+    )
+    targets = [(environment, in_database) for environment in ENVIRONMENTS]
+    targets.append(("postgres", in_cluster))
+    for database, sql in targets:
+        try:
+            admin(sql, database)
+        except RuntimeError as error:
+            errors.append(f"{database}: {' '.join(str(error).split())}")
+    return errors
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--no-lifecycle", action="store_true")
+    parser.add_argument(
+        "--lifecycle",
+        action="store_true",
+        help="stop and start the delivered cluster for F51-05; "
+        "requires an authorized lifecycle window",
+    )
     parser.add_argument("--worker", help=argparse.SUPPRESS)
     parser.add_argument("worker_args", nargs="*", help=argparse.SUPPRESS)
     args = parser.parse_args()
@@ -517,10 +585,11 @@ def main():
             f"{uv_version}; psql: {psql_version}; " + json.dumps(facts, sort_keys=True),
         )
     else:
-        report.skipped(
+        report.check(
             "F51-01",
             "toolchain_and_isolated_environments",
-            f"{uv_version}; venv facts {json.dumps(facts)}",
+            False,
+            f"{uv_version}; psql: {psql_version}; venv facts {json.dumps(facts)}",
         )
     print(f"F51-01 elapsed_seconds={time.monotonic() - step:.2f}")
 
@@ -536,7 +605,7 @@ def main():
             )
         except RuntimeError as error:
             server_available = False
-            report.skipped("F51-02", "server_identity", str(error))
+            report.check("F51-02", "server_identity", False, str(error))
         if server_available:
             settings = admin(
                 "SELECT string_agg(name || '=' || setting, ', ' ORDER BY name) FROM pg_settings "
@@ -604,204 +673,264 @@ def main():
                     f"other_connect_roles,default_acl_entries={grants}",
                 )
     else:
-        report.skipped("F51-02", "service_ready", f"pg_isready: {ready_text}")
+        report.check("F51-02", "service_ready", False, f"pg_isready: {ready_text}")
     print(f"F51-02 elapsed_seconds={time.monotonic() - step:.2f}")
-
     if not server_available:
         for scenario in ("F51-03", "F51-04", "F51-05", "F51-06"):
-            report.skipped(scenario, "all", "PostgreSQL service is not available")
+            report.not_tested(scenario, "all", "PostgreSQL service is not available")
     else:
-        # F51-03 Read/write
-        step = time.monotonic()
-        fixture = (
-            f"CREATE SCHEMA f51_admin_{run_id};\n"
-            f"CREATE TABLE f51_admin_{run_id}.f51_guard_{run_id} (marker text);\n"
-            f"CREATE TABLE public.f51_rw_{run_id} (\n"
-            "    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n"
-            "    marker text NOT NULL,\n"
-            "    created_at timestamptz NOT NULL DEFAULT now());\n"
-            f"CREATE TABLE public.f51_persist_{run_id} (\n"
-            "    run_id text PRIMARY KEY, marker text NOT NULL);\n"
-            f"INSERT INTO public.f51_persist_{run_id} VALUES ('{run_id}', "
-            f"'f51-{run_id}-persisted');\n"
-        )
-        for environment in ENVIRONMENTS:
-            try:
-                admin(fixture, environment)
-            except RuntimeError as error:
-                report.skipped("F51-03", f"fixture[{environment}]", str(error))
-                continue
-            result = run_worker(environment, "read_write", run_id)
-            prefix = f"f51-{run_id}"
-            ok = (
-                "error" not in result
-                and result["observed_after_commit"] == f"{prefix}-inserted"
-                and result["created_at_tz_aware"] is True
-                and result["observed_after_update"] == f"{prefix}-updated"
-                and result["remaining_after_delete"] == 0
-            )
+        # F51-03 to F51-05 create fixtures in the four delivered databases and
+        # F51-05 stops the cluster, so they run only in an empty environment:
+        # a consumer's tables or connections must not be touched or disturbed.
+        # Cleanup removes only objects named after this run, on every path.
+        report.scenario = "F51-03"
+        cleanup_errors = []
+        mutated = False
+        stopped = False
+        try:
+            objects = {environment: user_objects(environment) for environment in ENVIRONMENTS}
+            mutated = set(objects.values()) == {"0|1"}
             report.check(
                 "F51-03",
-                f"python_driver_read_write[{environment}]",
-                ok,
-                json.dumps(result, sort_keys=True),
+                "empty_environment_precondition",
+                mutated,
+                f"user relations|user schemas per database {json.dumps(objects, sort_keys=True)}; "
+                "expected 0|1 (schema public only). F51-03 to F51-05 need an authorized empty "
+                "environment and did not run otherwise",
             )
-        print(f"F51-03 elapsed_seconds={time.monotonic() - step:.2f}")
-
-        # F51-04 Isolation and negative behavior
-        step = time.monotonic()
-        for login in ENVIRONMENTS:
-            for target in ENVIRONMENTS:
-                if login == target:
-                    continue
-                failure = run_worker(login, "cross", run_id, target).get("failure")
-                report.check(
-                    "F51-04",
-                    f"cross[{login} -> {target}]",
-                    rejected_as(
-                        failure, CONNECT_DENIED, f'permission denied for database "{target}"'
-                    ),
-                    json.dumps(failure),
+            if not mutated:
+                for scenario in ("F51-04", "F51-05"):
+                    report.not_tested(scenario, "all", "empty_environment_precondition failed")
+            if mutated:
+                # F51-03 Read/write
+                step = time.monotonic()
+                fixture = (
+                    f"CREATE SCHEMA f51_admin_{run_id};\n"
+                    f"CREATE TABLE f51_admin_{run_id}.f51_guard_{run_id} (marker text);\n"
+                    f"CREATE TABLE public.f51_rw_{run_id} (\n"
+                    "    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n"
+                    "    marker text NOT NULL,\n"
+                    "    created_at timestamptz NOT NULL DEFAULT now());\n"
+                    f"CREATE TABLE public.f51_persist_{run_id} (\n"
+                    "    run_id text PRIMARY KEY, marker text NOT NULL);\n"
+                    f"INSERT INTO public.f51_persist_{run_id} VALUES ('{run_id}', "
+                    f"'f51-{run_id}-persisted');\n"
                 )
-        for environment in ENVIRONMENTS:
-            result = run_worker(environment, "bad_credentials", run_id)
-            if "error" in result:
-                report.check("F51-04", f"bad_credentials[{environment}]", False, json.dumps(result))
-                continue
-            report.check(
-                "F51-04",
-                f"bad_credentials[{environment}]",
-                rejected_as(
-                    result["wrong_password"], CREDENTIALS_REJECTED, "password authentication failed"
-                )
-                and rejected_as(
-                    result["missing_password"], CREDENTIALS_REJECTED, "no password supplied"
-                ),
-                json.dumps(result),
-            )
-        for environment in ENVIRONMENTS:
-            result = run_worker(environment, "forbidden", run_id)
-            if "error" in result:
-                report.check("F51-04", f"forbidden[{environment}]", False, json.dumps(result))
-                continue
-            ok = rejected_as(
-                result["connect_maintenance_database"],
-                CONNECT_DENIED,
-                'permission denied for database "postgres"',
-            ) and all(
-                denied_by_sqlstate(failure, "permission denied")
-                for name, failure in result.items()
-                if name != "connect_maintenance_database"
-            )
-            report.check(
-                "F51-04", f"forbidden[{environment}]", ok, json.dumps(result, sort_keys=True)
-            )
-        print(f"F51-04 elapsed_seconds={time.monotonic() - step:.2f}")
-
-        # F51-05 Stop/start and persistence
-        step = time.monotonic()
-        if args.no_lifecycle:
-            report.skipped("F51-05", "stop_start", "--no-lifecycle requested")
-        else:
-            code, text = lifecycle("stop")
-            report.check("F51-05", "authorized_stop", code == 0, text)
-            ready_code, ready_text = is_ready()
-            offline = all(
-                (failure := run_worker(e, "connect", run_id).get("failure"))
-                and failure.get("rejected_as") == SERVER_UNAVAILABLE
-                for e in ENVIRONMENTS
-            )
-            report.check(
-                "F51-05",
-                "no_connections_accepted_while_stopped",
-                ready_code != 0 and offline,
-                f"pg_isready exit={ready_code} ({ready_text}); "
-                + json.dumps(run_worker(ENVIRONMENTS[0], "connect", run_id)),
-            )
-            code, text = lifecycle("start")
-            report.check("F51-05", "authorized_start", code == 0, text)
-            for environment in ENVIRONMENTS:
-                failure = run_worker(environment, "connect", run_id).get("failure")
-                report.check(
-                    "F51-05",
-                    f"own_database_after_start[{environment}]",
-                    failure is None,
-                    json.dumps(failure),
-                )
-                result = run_worker(environment, "persisted", run_id)
-                report.check(
-                    "F51-05",
-                    f"committed_marker_survives[{environment}]",
-                    result.get("marker") == f"f51-{run_id}-persisted",
-                    json.dumps(result),
-                )
-            for login in ENVIRONMENTS:
-                for target in ENVIRONMENTS:
-                    if login == target:
+                for environment in ENVIRONMENTS:
+                    try:
+                        admin(fixture, environment)
+                    except RuntimeError as error:
+                        report.check("F51-03", f"fixture[{environment}]", False, str(error))
                         continue
-                    failure = run_worker(login, "cross", run_id, target).get("failure")
+                    result = run_worker(environment, "read_write", run_id)
+                    prefix = f"f51-{run_id}"
+                    ok = (
+                        "error" not in result
+                        and result["observed_after_commit"] == f"{prefix}-inserted"
+                        and result["created_at_tz_aware"] is True
+                        and result["observed_after_update"] == f"{prefix}-updated"
+                        and result["remaining_after_delete"] == 0
+                    )
+                    report.check(
+                        "F51-03",
+                        f"python_driver_read_write[{environment}]",
+                        ok,
+                        json.dumps(result, sort_keys=True),
+                    )
+                print(f"F51-03 elapsed_seconds={time.monotonic() - step:.2f}")
+
+                # F51-04 Isolation and negative behavior
+                report.scenario = "F51-04"
+                step = time.monotonic()
+                for login in ENVIRONMENTS:
+                    for target in ENVIRONMENTS:
+                        if login == target:
+                            continue
+                        failure = run_worker(login, "cross", run_id, target).get("failure")
+                        report.check(
+                            "F51-04",
+                            f"cross[{login} -> {target}]",
+                            rejected_as(
+                                failure,
+                                CONNECT_DENIED,
+                                f'permission denied for database "{target}"',
+                            ),
+                            json.dumps(failure),
+                        )
+                for environment in ENVIRONMENTS:
+                    result = run_worker(environment, "bad_credentials", run_id)
+                    if "error" in result:
+                        report.check(
+                            "F51-04", f"bad_credentials[{environment}]", False, json.dumps(result)
+                        )
+                        continue
+                    report.check(
+                        "F51-04",
+                        f"bad_credentials[{environment}]",
+                        rejected_as(
+                            result["wrong_password"],
+                            CREDENTIALS_REJECTED,
+                            "password authentication failed",
+                        )
+                        and rejected_as(
+                            result["missing_password"], CREDENTIALS_REJECTED, "no password supplied"
+                        ),
+                        json.dumps(result),
+                    )
+                for environment in ENVIRONMENTS:
+                    result = run_worker(environment, "forbidden", run_id)
+                    if "error" in result:
+                        report.check(
+                            "F51-04", f"forbidden[{environment}]", False, json.dumps(result)
+                        )
+                        continue
+                    ok = rejected_as(
+                        result["connect_maintenance_database"],
+                        CONNECT_DENIED,
+                        'permission denied for database "postgres"',
+                    ) and all(
+                        denied_by_sqlstate(failure, "permission denied")
+                        for name, failure in result.items()
+                        if name != "connect_maintenance_database"
+                    )
+                    report.check(
+                        "F51-04",
+                        f"forbidden[{environment}]",
+                        ok,
+                        json.dumps(result, sort_keys=True),
+                    )
+                print(f"F51-04 elapsed_seconds={time.monotonic() - step:.2f}")
+
+                # F51-05 Stop/start and persistence (explicitly requested only)
+                report.scenario = "F51-05"
+                step = time.monotonic()
+                if not args.lifecycle:
+                    report.not_tested(
+                        "F51-05",
+                        "stop_start",
+                        "--lifecycle not requested: F51-05 stops and starts the delivered "
+                        "cluster and needs an authorized lifecycle window",
+                    )
+                elif report.failures():
+                    report.not_tested(
+                        "F51-05", "stop_start", "earlier checks failed; the cluster is left running"
+                    )
+                elif other_client_connections() != "0":
+                    report.not_tested(
+                        "F51-05",
+                        "stop_start",
+                        f"{other_client_connections()} other client connection(s) are active",
+                    )
+                else:
+                    code, text = lifecycle("stop")
+                    stopped = code == 0
+                    report.check("F51-05", "stop", stopped, text)
+                    ready_code, ready_text = is_ready()
+                    offline = all(
+                        (failure := run_worker(e, "connect", run_id).get("failure"))
+                        and failure.get("rejected_as") == SERVER_UNAVAILABLE
+                        for e in ENVIRONMENTS
+                    )
                     report.check(
                         "F51-05",
-                        f"cross_denied_after_start[{login} -> {target}]",
-                        rejected_as(
-                            failure, CONNECT_DENIED, f'permission denied for database "{target}"'
-                        ),
-                        json.dumps(failure),
+                        "no_connections_accepted_while_stopped",
+                        ready_code != 0 and offline,
+                        f"pg_isready exit={ready_code} ({ready_text}); "
+                        + json.dumps(run_worker(ENVIRONMENTS[0], "connect", run_id)),
                     )
-        print(f"F51-05 elapsed_seconds={time.monotonic() - step:.2f}")
+                    code, text = lifecycle("start")
+                    report.check("F51-05", "start", code == 0, text)
+                    for environment in ENVIRONMENTS:
+                        result = run_worker(environment, "connect", run_id)
+                        report.check(
+                            "F51-05",
+                            f"own_database_after_start[{environment}]",
+                            "failure" in result and result["failure"] is None,
+                            json.dumps(result),
+                        )
+                        result = run_worker(environment, "persisted", run_id)
+                        report.check(
+                            "F51-05",
+                            f"committed_marker_survives[{environment}]",
+                            result.get("marker") == f"f51-{run_id}-persisted",
+                            json.dumps(result),
+                        )
+                    for login in ENVIRONMENTS:
+                        for target in ENVIRONMENTS:
+                            if login == target:
+                                continue
+                            failure = run_worker(login, "cross", run_id, target).get("failure")
+                            report.check(
+                                "F51-05",
+                                f"cross_denied_after_start[{login} -> {target}]",
+                                rejected_as(
+                                    failure,
+                                    CONNECT_DENIED,
+                                    f'permission denied for database "{target}"',
+                                ),
+                                json.dumps(failure),
+                            )
+                print(f"F51-05 elapsed_seconds={time.monotonic() - step:.2f}")
+        except Exception as error:
+            report.check(
+                report.scenario,
+                "probe_error",
+                False,
+                f"{type(error).__name__}: {' '.join(str(error).split())}",
+            )
+        finally:
+            if stopped and is_ready()[0] != 0:
+                lifecycle("start")  # an interrupted F51-05 leaves the cluster running
+            if mutated:
+                cleanup_errors = cleanup(run_id)
 
         # F51-06 Cleanup and resources
+        report.scenario = "F51-06"
         step = time.monotonic()
-        cleanup = (
-            f"DROP TABLE IF EXISTS public.f51_rw_{run_id};\n"
-            f"DROP TABLE IF EXISTS public.f51_persist_{run_id};\n"
-            f"DROP SCHEMA IF EXISTS f51_admin_{run_id} CASCADE;\n"
-        )
-        for environment in ENVIRONMENTS:
-            try:
-                admin(cleanup, environment)
-                report.check("F51-06", f"cleanup[{environment}]", True, "fixtures dropped")
-            except RuntimeError as error:
-                report.check("F51-06", f"cleanup[{environment}]", False, str(error))
-        # Per database: tables left in public, leftover probe schemas.
-        residue = {
-            environment: admin(
-                "SELECT (SELECT count(*) FROM pg_class c JOIN pg_namespace n "
-                "         ON n.oid = c.relnamespace WHERE n.nspname = 'public'),\n"
-                "       (SELECT count(*) FROM pg_namespace "
-                "         WHERE nspname LIKE 'f51\\_%');",
-                environment,
+        if not mutated:
+            report.not_tested("F51-06", "cleanup", "no fixture was created")
+        else:
+            if cleanup_errors:
+                for error in cleanup_errors:
+                    report.check("F51-06", "cleanup", False, error)
+            else:
+                report.check(
+                    "F51-06", "cleanup", True, f"objects of run {run_id} removed from all databases"
+                )
+            # Per database: relations and schemas named after any probe run.
+            residue = {
+                environment: admin(
+                    "SELECT (SELECT count(*) FROM pg_class c JOIN pg_namespace n "
+                    "         ON n.oid = c.relnamespace "
+                    "         WHERE n.nspname LIKE 'f51\\_%' OR c.relname LIKE 'f51\\_%'),\n"
+                    "       (SELECT count(*) FROM pg_namespace WHERE nspname LIKE 'f51\\_%');",
+                    environment,
+                )
+                for environment in ENVIRONMENTS
+            }
+            # Cluster-wide: databases and roles a forbidden statement might have created.
+            cluster_residue = admin(
+                "SELECT (SELECT count(*) FROM pg_database WHERE datname LIKE 'f51\\_%'),\n"
+                "       (SELECT count(*) FROM pg_roles WHERE rolname LIKE 'f51\\_%');\n"
+                "SELECT string_agg(datname, ',' ORDER BY datname) FROM pg_database "
+                "WHERE datname NOT LIKE 'template%';"
+            ).splitlines()
+            report.check(
+                "F51-06",
+                "no_probe_object_residue",
+                set(residue.values()) == {"0|0"} and cluster_residue[0] == "0|0",
+                f"per database (probe relations|probe schemas)="
+                f"{json.dumps(residue, sort_keys=True)}; "
+                f"probe databases|roles={cluster_residue[0]}",
             )
-            for environment in ENVIRONMENTS
-        }
-        # Cluster-wide: databases and roles a forbidden statement might have created.
-        cluster_residue = admin(
-            "SELECT (SELECT count(*) FROM pg_database WHERE datname LIKE 'f51\\_%'),\n"
-            "       (SELECT count(*) FROM pg_roles WHERE rolname LIKE 'f51\\_%');\n"
-            "SELECT string_agg(datname || ' ' || pg_size_pretty(pg_database_size(datname)), "
-            "', ' ORDER BY datname) FROM pg_database WHERE datname NOT LIKE 'template%';"
-        ).splitlines()
-        sizes = {
-            environment: int(admin("SELECT pg_database_size(current_database())", environment))
-            for environment in ENVIRONMENTS
-        }
-        report.check(
-            "F51-06",
-            "no_fixture_residue",
-            set(residue.values()) == {"0|0"} and cluster_residue[0] == "0|0",
-            f"per database (public tables|probe schemas)={json.dumps(residue, sort_keys=True)}; "
-            f"probe databases|roles={cluster_residue[0]}; "
-            f"sizes={json.dumps(sizes, sort_keys=True)}",
-        )
-        report.check(
-            "F51-06",
-            "delivered_databases_preserved",
-            {entry.split()[0] for entry in cluster_residue[1].split(", ")}
-            == set(ENVIRONMENTS) | {"postgres"},
-            cluster_residue[1],
-        )
-        ready_code, ready_text = is_ready()
-        report.check("F51-06", "service_available_after_cleanup", ready_code == 0, ready_text)
+            report.check(
+                "F51-06",
+                "delivered_databases_preserved",
+                set(ENVIRONMENTS) <= set(cluster_residue[1].split(",")),
+                cluster_residue[1],
+            )
+            ready_code, ready_text = is_ready()
+            report.check("F51-06", "service_available_after_cleanup", ready_code == 0, ready_text)
         print(f"F51-06 elapsed_seconds={time.monotonic() - step:.2f}")
 
     after = resources()
@@ -810,13 +939,19 @@ def main():
         f"resources_after={json.dumps(after, sort_keys=True)} total_elapsed_seconds={elapsed:.2f}"
     )
     counts = {}
-    for scenario, ok in report.checks:
-        counts.setdefault(scenario, [0, 0])[0 if ok else 1] += 1
+    for scenario, state in report.checks:
+        counts.setdefault(scenario, {}).setdefault(state, 0)
+        counts[scenario][state] += 1
     for scenario in sorted(counts):
-        passed, failed = counts[scenario]
-        verdict = "PASS" if failed == 0 else "FAIL"
-        print(f"SUMMARY {scenario}: {verdict} (passed={passed} failed={failed})")
-    return 1 if report.failures() else 0
+        states = counts[scenario]
+        verdict = FAIL if states.get(FAIL) else NOT_TESTED if states.get(NOT_TESTED) else PASS
+        print(
+            f"SUMMARY {scenario}: {verdict} (passed={states.get(PASS, 0)} "
+            f"failed={states.get(FAIL, 0)} not_tested={states.get(NOT_TESTED, 0)})"
+        )
+    if report.failures():
+        return 1
+    return 2 if report.untested() else 0
 
 
 if __name__ == "__main__":
