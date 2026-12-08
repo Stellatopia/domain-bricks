@@ -52,7 +52,7 @@ The server listens on `127.0.0.1:PG_PORT` (default 5432) only, with `shared_buff
 environments/python-postgresql/setup.sh install
 ```
 
-The command downloads and unpacks the packages, initializes the cluster, starts it, generates the passwords and configuration, provisions the roles and databases, and creates the virtual environments. On a cluster that already has the roles and databases it verifies the provisioned state against the isolation contract instead of provisioning again. It exits non-zero, without dropping or changing data, when provisioning is incomplete, a login has no passfile, the cluster does not answer on `PG_PORT`, or the provisioned state differs from the contract.
+The command downloads and unpacks the packages, initializes the cluster, starts it, generates the passwords and configuration, provisions the roles and databases, and creates the virtual environments. Before it reports ready it checks the catalog against the isolation contract (own CONNECT, no TEMP or schema CREATE for the login, no PUBLIC CONNECT or schema USAGE, least-privilege attributes, default table privileges in `public`, no CONNECT for another runtime login) and connects with each configured runtime credential: each login must authenticate and reach its own database, and every other database must deny it. On a cluster that already has the roles and databases it runs the same checks instead of provisioning again. It exits non-zero, without dropping or changing data, when provisioning is incomplete, a login has no passfile, the cluster does not answer on `PG_PORT`, a passfile does not match its login, or a grant differs from the contract.
 
 ## Lifecycle
 
@@ -89,6 +89,7 @@ To remove the environment: `setup.sh stop`, then delete `F51_HOME`.
 ```bash
 python3 environments/python-postgresql/verify.py              # without F51-05
 python3 environments/python-postgresql/verify.py --lifecycle  # with F51-05
+python3 environments/python-postgresql/verify.py --logins     # only runtime credentials and cross-database denial
 ```
 
 The probe uses synthetic fixtures named with a per-run identifier and removes them on every path, including failed and aborted runs; it removes nothing else. Exit status is 0 when every check passed, 1 when a check failed and 2 when no check failed but a required check was not executed (`NOT TESTED`).

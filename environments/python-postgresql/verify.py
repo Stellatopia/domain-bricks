@@ -529,6 +529,51 @@ def cleanup(run_id):
     return errors
 
 
+def check_identities(report, run_id):
+    """Each configured runtime login authenticates, reaches its own database
+    as itself and holds no privileged role attribute."""
+    for environment in ENVIRONMENTS:
+        result = run_worker(environment, "identity", run_id)
+        ok = (
+            "error" not in result
+            and result["database"] == environment
+            and result["user"] == environment
+            and result["schema"] == "public"
+            and result["server_encoding"] == "UTF8"
+            and result["role_authorities"] == ["false"] * 5
+            and result["role_memberships"] == 0
+        )
+        report.check("F51-02", f"identity[{environment}]", ok, json.dumps(result, sort_keys=True))
+
+
+def check_cross_denials(report, scenario, name, run_id):
+    """Every directed cross-database connection with a runtime credential is
+    rejected for lack of CONNECT."""
+    for login in ENVIRONMENTS:
+        for target in ENVIRONMENTS:
+            if login == target:
+                continue
+            failure = run_worker(login, "cross", run_id, target).get("failure")
+            report.check(
+                scenario,
+                f"{name}[{login} -> {target}]",
+                rejected_as(failure, CONNECT_DENIED, f'permission denied for database "{target}"'),
+                json.dumps(failure),
+            )
+
+
+def login_checks():
+    """Readiness check for setup.sh install: the configured runtime
+    credentials work and the isolation contract holds. Creates nothing."""
+    report = Report()
+    run_id = "0" * 12  # identity and cross attempts do not name any object
+    check_identities(report, run_id)
+    check_cross_denials(report, "F51-04", "cross", run_id)
+    failures = len(report.failures())
+    print(f"LOGIN_CHECKS: passed={len(report.checks) - failures} failed={failures}")
+    return 1 if failures else 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
@@ -536,6 +581,11 @@ def main():
         action="store_true",
         help="stop and start the delivered cluster for F51-05; "
         "requires an authorized lifecycle window",
+    )
+    parser.add_argument(
+        "--logins",
+        action="store_true",
+        help="only check that each runtime credential works and cross-database access is denied",
     )
     parser.add_argument("--worker", help=argparse.SUPPRESS)
     parser.add_argument("worker_args", nargs="*", help=argparse.SUPPRESS)
@@ -549,6 +599,8 @@ def main():
                 target=args.worker_args[2] if len(args.worker_args) > 2 else None,
             )
         )
+    if args.logins:
+        return login_checks()
 
     started = time.monotonic()
     before = resources()
@@ -631,24 +683,7 @@ def main():
                 f"secrets directory mode {oct(secrets_dir.stat().st_mode & 0o777)}, "
                 f"passfiles {json.dumps(passfile_modes, sort_keys=True)}",
             )
-            for environment in ENVIRONMENTS:
-                result = run_worker(environment, "identity", run_id)
-                expected = environment
-                ok = (
-                    "error" not in result
-                    and result["database"] == expected
-                    and result["user"] == expected
-                    and result["schema"] == "public"
-                    and result["server_encoding"] == "UTF8"
-                    and result["role_authorities"] == ["false"] * 5
-                    and result["role_memberships"] == 0
-                )
-                report.check(
-                    "F51-02",
-                    f"identity[{environment}]",
-                    ok,
-                    json.dumps(result, sort_keys=True),
-                )
+            check_identities(report, run_id)
             # Catalog view of the delivered grants. The effective behavior is
             # exercised by the connection attempts in F51-04.
             for environment in ENVIRONMENTS:
@@ -742,21 +777,7 @@ def main():
                 # F51-04 Isolation and negative behavior
                 report.scenario = "F51-04"
                 step = time.monotonic()
-                for login in ENVIRONMENTS:
-                    for target in ENVIRONMENTS:
-                        if login == target:
-                            continue
-                        failure = run_worker(login, "cross", run_id, target).get("failure")
-                        report.check(
-                            "F51-04",
-                            f"cross[{login} -> {target}]",
-                            rejected_as(
-                                failure,
-                                CONNECT_DENIED,
-                                f'permission denied for database "{target}"',
-                            ),
-                            json.dumps(failure),
-                        )
+                check_cross_denials(report, "F51-04", "cross", run_id)
                 for environment in ENVIRONMENTS:
                     result = run_worker(environment, "bad_credentials", run_id)
                     if "error" in result:
@@ -855,21 +876,7 @@ def main():
                             result.get("marker") == f"f51-{run_id}-persisted",
                             json.dumps(result),
                         )
-                    for login in ENVIRONMENTS:
-                        for target in ENVIRONMENTS:
-                            if login == target:
-                                continue
-                            failure = run_worker(login, "cross", run_id, target).get("failure")
-                            report.check(
-                                "F51-05",
-                                f"cross_denied_after_start[{login} -> {target}]",
-                                rejected_as(
-                                    failure,
-                                    CONNECT_DENIED,
-                                    f'permission denied for database "{target}"',
-                                ),
-                                json.dumps(failure),
-                            )
+                    check_cross_denials(report, "F51-05", "cross_denied_after_start", run_id)
                 print(f"F51-05 elapsed_seconds={time.monotonic() - step:.2f}")
         except Exception as error:
             report.check(

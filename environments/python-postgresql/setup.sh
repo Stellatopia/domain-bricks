@@ -177,9 +177,9 @@ verify_provisioned() {
 		failed=1
 	fi
 	for name in "${ENVIRONMENTS[@]}"; do
-		state="$(admin_psql -d "$name" -Atc "SELECT has_database_privilege('$name', current_database(), 'CONNECT'), NOT has_database_privilege('public', current_database(), 'CONNECT'), has_schema_privilege('$name', 'public', 'USAGE'), NOT has_schema_privilege('public', 'public', 'USAGE'), NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND NOT rolreplication AND NOT rolbypassrls, (SELECT array_agg(DISTINCT e.privilege_type ORDER BY e.privilege_type) = ARRAY['DELETE', 'INSERT', 'SELECT', 'UPDATE'] FROM pg_default_acl d CROSS JOIN LATERAL aclexplode(d.defaclacl) e WHERE d.defaclnamespace = 'public'::regnamespace AND e.grantee = r.oid) FROM pg_roles r WHERE rolname = '$name'")"
-		if [[ "$state" != "t|t|t|t|t|t" ]]; then
-			echo "$name differs from the contract (connect,PUBLIC_connect,schema_usage,PUBLIC_schema_usage,least_privilege,default_table_privileges expected t|t|t|t|t|t): '$state'"
+		state="$(admin_psql -d "$name" -Atc "SELECT has_database_privilege('$name', current_database(), 'CONNECT'), NOT has_database_privilege('$name', current_database(), 'TEMP'), NOT has_database_privilege('public', current_database(), 'CONNECT'), has_schema_privilege('$name', 'public', 'USAGE'), NOT has_schema_privilege('$name', 'public', 'CREATE'), NOT has_schema_privilege('public', 'public', 'USAGE'), NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND NOT rolreplication AND NOT rolbypassrls, (SELECT array_agg(DISTINCT e.privilege_type ORDER BY e.privilege_type) = ARRAY['DELETE', 'INSERT', 'SELECT', 'UPDATE'] FROM pg_default_acl d CROSS JOIN LATERAL aclexplode(d.defaclacl) e WHERE d.defaclnamespace = 'public'::regnamespace AND e.grantee = r.oid), (SELECT count(*) = 0 FROM pg_roles o WHERE o.rolname IN ('lore_library_dev', 'lore_library_test', 'ai_compose_kit_dev', 'ai_compose_kit_test') AND o.rolname <> '$name' AND has_database_privilege(o.oid, current_database(), 'CONNECT')) FROM pg_roles r WHERE rolname = '$name'")"
+		if [[ "$state" != "t|t|t|t|t|t|t|t|t" ]]; then
+			echo "$name differs from the contract (connect,no_TEMP,PUBLIC_connect,schema_usage,no_schema_create,PUBLIC_schema_usage,least_privilege,default_table_privileges,no_other_runtime_login expected t|t|t|t|t|t|t|t|t): '$state'"
 			failed=1
 		fi
 	done
@@ -202,7 +202,7 @@ provision() {
 		done
 		write_configuration
 	verify_provisioned || die "the provisioned state violates the isolation contract"
-		echo "Roles and databases already provisioned and verified"
+		echo "Roles and databases already provisioned"
 		return
 	fi
 	write_configuration
@@ -215,7 +215,7 @@ provision() {
 	admin_psql -d postgres -f "$HERE/provision.sql"
 	for variable in "${!F51_PW_@}"; do unset "$variable"; done
 	verify_provisioned || die "provisioning did not produce the contracted state"
-	echo "Roles and databases provisioned and verified"
+	echo "Roles and databases provisioned"
 }
 
 create_venvs() {
@@ -229,6 +229,13 @@ create_venvs() {
 	done
 }
 
+verify_logins() {
+	# Effective check with the configured credentials: each runtime login
+	# authenticates and reaches its own database, and no other.
+	"$PYTHON" "$HERE/verify.py" --logins ||
+		die "the runtime credentials or the cross-database denial do not satisfy the isolation contract"
+}
+
 case "${1:-}" in
 install)
 	require_command uv
@@ -240,6 +247,7 @@ install)
 	status || die "the cluster in $PG_DATA does not answer on port $PG_PORT; set PG_PORT to the cluster's port"
 	provision
 	create_venvs
+	verify_logins
 	echo "DB-F51 environment ready in $F51_HOME"
 	;;
 start) start ;;
