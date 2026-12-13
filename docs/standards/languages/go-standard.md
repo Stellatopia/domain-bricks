@@ -23,7 +23,7 @@ func (s *Service) Get(ctx context.Context, principal Principal, id string) (Prof
 Service/repository/Profile/Principal are illustrative types; GetAuthorized enforces the caller's resource scope in the owning service/query. Use context-aware database/sql or approved adapter, parameterized queries, transaction-scoped repository and rollback on error; map driver errors to domain contract. Validate DTOs and translate errors at API boundary.
 
 ## Verification
-Use table-driven tests, subtests, deterministic fixtures, test doubles at ports; real MySQL for engine behavior. Candidate commands after approved tooling: gofmt (changed files), go test ./..., go vet ./..., go test -race ./... on supported runner; select staticcheck or other lint only after review. Run cancellation/race/cleanup tests and contract/DB tests; verify `go.mod`, the generated `go.sum` when applicable, and the pinned toolchain. No command has been executed for this illustrative example. See [common](common-standard.md) and [references](../references.md).
+Use table-driven tests, subtests, deterministic fixtures, test doubles at ports; real MySQL for engine behavior. Candidate commands after approved tooling: gofmt (changed files), go test ./..., go vet ./..., go test -race ./... on supported runner; select staticcheck or other lint only after review. Run applicable cancellation/race/cleanup and contract/DB tests under the [testing standard](../engineering/testing-standard.md); verify `go.mod`, the generated `go.sum` when applicable, and the pinned toolchain. No command has been executed for this illustrative example. See [common](common-standard.md) and [references](../references.md).
 
 ## Review profile
 
