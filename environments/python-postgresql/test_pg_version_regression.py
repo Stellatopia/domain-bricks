@@ -61,7 +61,11 @@ TRUSTED_SHA256 = {
     "libpq5": "d6277585db71a9e280b94129cd391df0f983c2dbc970da7c845e8f81e4cd6fe3",
 }
 # Commands setup.sh runs through PATH, recorded as (name, arguments).
-TRACED_COMMANDS = ("apt-get", "apt-cache", "dpkg", "dpkg-deb", "uv")
+TRACED_COMMANDS = ("apt-get", "apt-cache", "dpkg", "dpkg-deb", "sha256sum", "uv")
+# Explicit cache-integrity refusal stage: one line per rejected cached archive,
+# emitted before any download, extraction or cluster initialization. A bare
+# filename inside an unrelated error message does not satisfy it.
+CACHE_REJECTION = re.compile(r"^F51 cache integrity rejected: (?P<deb>\S+)$", re.MULTILINE)
 # Traced commands that mutate archives, the unpack tree, venvs or credentials.
 MUTATING_COMMANDS = ("apt-get", "dpkg", "uv")
 
@@ -70,6 +74,13 @@ HARNESS = "HARNESS (environment, not a behavior result)"
 SHIM = """#!/bin/sh
 name="${0##*/}"
 printf '%s\\t%s\\n' "$name" "$*" >>"$F51_TEST_COMMAND_TRACE"
+if [ "$name" = dpkg-deb ] && [ "$1" = -f ]; then
+	out="$(PATH="$F51_TEST_REAL_PATH" dpkg-deb "$@" 2>/dev/null | tr '\\n' ' ')"
+	printf 'VERIFY\\t%s\\t%s\\t%s\\n' "$2" "$?" "$out" >>"$F51_TEST_EXTRACT_LEDGER"
+fi
+if [ "$name" = sha256sum ] && [ "$#" -eq 1 ] && [ -f "$1" ]; then
+	printf 'SHA256\\t%s\\t%s\\n' "$1" "$(PATH="$F51_TEST_REAL_PATH" sha256sum "$1" | cut -d' ' -f1)" >>"$F51_TEST_EXTRACT_LEDGER"
+fi
 if [ "$name" = dpkg ] && [ "$1" = -x ]; then
 	printf 'EXTRACT\\t%s\\t%s\\t%s\\n' "$2" "$(sha256sum "$2" | cut -d' ' -f1)" \\
 		"$(PATH="$F51_TEST_REAL_PATH" dpkg-deb -f "$2" Package Version Architecture 2>/dev/null | tr '\\n' ' ')" \\
@@ -158,12 +169,15 @@ def controlled_environment(home: Path, port: int, harness_home: Path) -> dict[st
 class SetupResult:
     """Completed `bash setup.sh` run plus the commands and extractions it made."""
 
-    def __init__(self, proc: subprocess.CompletedProcess[str], trace: list[tuple[str, str]], extracts: list[tuple[str, str, str]]) -> None:
+    def __init__(self, proc: subprocess.CompletedProcess[str], trace: list[tuple[str, str]], records: list[tuple[str, ...]]) -> None:
         self.returncode = proc.returncode
         self.stdout = proc.stdout
         self.stderr = proc.stderr
         self.trace = trace
-        self.extracts = extracts  # (archive path, sha256 at extraction, dpkg-deb metadata at extraction)
+        # Ledger in execution order: ("VERIFY", archive, rc, metadata read),
+        # ("SHA256", archive, digest computed) and ("EXTRACT", archive, sha256 at extraction, dpkg-deb metadata at extraction).
+        self.records = records
+        self.extracts = [(record[1], record[2], record[3]) for record in records if record[0] == "EXTRACT"]
 
     @property
     def combined(self) -> str:
@@ -184,6 +198,21 @@ class SetupResult:
             if name == "dpkg-deb":
                 seen.update(part for part in argv.split(" ")[1:] if part.endswith(".deb"))
         return seen
+
+    def verified_before_first_extraction(self) -> dict[str, tuple[str, str]]:
+        """Archives whose dpkg-deb metadata was read and whose digest was
+        computed ahead of the first `dpkg -x`, by archive path:
+        path -> (metadata, digest)."""
+        metadata: dict[str, str] = {}
+        digests: dict[str, str] = {}
+        for record in self.records:
+            if record[0] == "EXTRACT":
+                break
+            if record[0] == "VERIFY":
+                metadata[record[1]] = " ".join(str(record[3]).split())
+            elif record[0] == "SHA256":
+                digests[record[1]] = str(record[2])
+        return {path: (metadata[path], digests[path]) for path in metadata if path in digests}
 
 
 def run_setup(
@@ -243,11 +272,11 @@ def run_setup(
     for line in trace_file.read_text(encoding="utf-8").splitlines():
         name, _, argv = line.partition("\t")
         trace.append((name, argv))
-    extracts: list[tuple[str, str, str]] = []
+    records: list[tuple[str, ...]] = []
     for line in ledger.read_text(encoding="utf-8").splitlines():
-        _, path, digest, meta = line.split("\t")
-        extracts.append((path, digest, " ".join(meta.split())))
-    return SetupResult(subprocess.CompletedProcess(proc.args, proc.returncode, stdout, stderr), trace, extracts)
+        parts = line.split("\t")
+        records.append((parts[0], *[" ".join(part.split()) for part in parts[1:]]))
+    return SetupResult(subprocess.CompletedProcess(proc.args, proc.returncode, stdout, stderr), trace, records)
 
 
 def assert_disposable_environment(tc: unittest.TestCase) -> None:
@@ -311,17 +340,31 @@ def assert_no_unpack_or_cluster(home: Path, label: str) -> None:
 
 class TestF51PostgresRevisionRegression(unittest.TestCase):
     def setUp(self) -> None:
+        # unittest runs cleanups last-in-first-out and tearDown before any of
+        # them, so the root cleanup is registered first: every fixture's
+        # dispose runs ahead of it and no tearDown can remove evidence first.
         self.tmpdir = Path(tempfile.mkdtemp(prefix="f51-reg-"))
         self.retained: set[Path] = set()
+        self.disposed: set[Path] = set()
+        self.registered: set[Path] = set()
+        self.cleanup_order: list[str] = []
+        self.addCleanup(self.remove_root)
 
-    def tearDown(self) -> None:
-        # Remove only what this run disposed of cleanly; an uncertain cleanup
-        # keeps its home and trace directories as evidence.
-        for child in self.tmpdir.iterdir():
-            if child not in self.retained:
-                shutil.rmtree(child, ignore_errors=True)
-        if not self.retained:
-            self.tmpdir.rmdir()
+    def remove_root(self) -> None:
+        """Final cleanup: remove the root only once every fixture reached a
+        known end state. Retained directories stay in place with the root;
+        registered directories that never ran setup.sh are removed; any other
+        path is reported and nothing is erased."""
+        self.cleanup_order.append("root")
+        unknown = sorted(str(path) for path in self.tmpdir.iterdir() if path not in self.registered)
+        if unknown:
+            self.fail(f"{HARNESS}: unregistered paths left under {self.tmpdir}, nothing removed: {unknown}")
+        for path in sorted(self.registered - self.retained - self.disposed):
+            shutil.rmtree(path)
+        if self.retained:
+            print(f"{HARNESS}: retained evidence kept under {self.tmpdir}: {sorted(str(path) for path in self.retained)}")
+            return
+        self.tmpdir.rmdir()
 
     def fixture(self, name: str) -> tuple[Path, Path, int]:
         """Owned F51_HOME, harness directory (trace, shims, HOME) outside it,
@@ -331,6 +374,7 @@ class TestF51PostgresRevisionRegression(unittest.TestCase):
         home.mkdir()
         trace_dir.mkdir()
         (trace_dir / "home").mkdir()
+        self.registered.update({home, trace_dir})
         return home, trace_dir, reserve_unused_port()
 
     def own(self, name: str) -> tuple[Path, Path, int]:
@@ -341,11 +385,13 @@ class TestF51PostgresRevisionRegression(unittest.TestCase):
 
     def dispose(self, home: Path, trace_dir: Path, port: int) -> None:
         """Stop the owned cluster and prove nothing of it is left before removing
-        only the owned directories. Any exception or doubt retains them."""
-        if not home.exists():
-            shutil.rmtree(trace_dir, ignore_errors=True)
-            return
+        only the owned directories. The port and process checks run whether or
+        not the owned home still exists; stop/status are invoked only when the
+        owned binaries are present. Any exception or doubt keeps home and trace
+        as evidence and reports the fixture as not disposed."""
         problems: list[str] = []
+        if not home.exists():
+            problems.append("owned home is missing before disposal")
         try:
             if (home / "pg" / "app" / "bin" / "pg_ctl").exists():
                 stop = run_setup("stop", f51_home=home, trace_dir=trace_dir, port=port, timeout=120)
@@ -368,6 +414,8 @@ class TestF51PostgresRevisionRegression(unittest.TestCase):
             self.fail(f"{HARNESS}: uncertain cleanup for {home}: {'; '.join(problems)}; directories retained as evidence")
         shutil.rmtree(home)
         shutil.rmtree(trace_dir)
+        self.disposed.update({home, trace_dir})
+        self.cleanup_order.append("dispose")
 
     # --- default pin -------------------------------------------------------
 
@@ -465,10 +513,27 @@ class TestF51PostgresRevisionRegression(unittest.TestCase):
 
                 result = run_setup("install", f51_home=home, trace_dir=trace_dir, port=port, extra_env={"F51_PG_VERSION": EXPLICIT_AVAILABLE})
                 assert_refused_without_mutation(self, result, label, before, home)
-                named = [package_deb_name(p, EXPLICIT_AVAILABLE) for p in PACKAGES if package_deb_name(p, EXPLICIT_AVAILABLE) in result.combined]
+                # The refusal must be the explicit cache-integrity stage naming the
+                # rejected archive; the archive's filename appearing inside some
+                # other error (for example a missing-package message) is not enough.
+                planted = {package_deb_name(p, EXPLICIT_AVAILABLE) for p in PACKAGES}
+                rejected = {match.group("deb") for match in CACHE_REJECTION.finditer(result.combined)}
                 self.assertTrue(
-                    named,
-                    f"{label}: refusal does not identify the cached package, so it is not a cache integrity rejection:\n{result.combined}",
+                    rejected,
+                    f"{label}: refusal is not an explicit cache integrity rejection naming the cached archive:\n{result.combined}",
+                )
+                self.assertTrue(
+                    rejected <= planted,
+                    f"{label}: cache integrity rejection names archives that were not planted: {sorted(rejected - planted)}\n{result.combined}",
+                )
+                without_stage = CACHE_REJECTION.sub("", result.combined)
+                self.assertFalse(
+                    any(deb in line for deb in planted for line in without_stage.splitlines() if deb in line and "cache" not in line.lower()),
+                    f"{label}: the cached archive is only named by an unrelated error, not rejected as a cache integrity failure:\n{result.combined}",
+                )
+                self.assertFalse(
+                    result.ran("apt-get", "dpkg"),
+                    f"{label}: cached archive refusal reached download or extraction: {result.trace}",
                 )
                 self.assertNotIn(DEFAULT_PIN, result.combined, f"{label}: setup.sh fell back to the default pin instead of the override")
                 assert_no_unpack_or_cluster(home, label)
@@ -542,6 +607,15 @@ class TestF51PostgresRevisionRegression(unittest.TestCase):
         self.assertTrue(
             {str(p) for p in debs.values()} <= proc.deb_paths_checked_before_first_extraction(),
             f"not all three packages were checked with dpkg-deb before the first extraction; trace={proc.trace}",
+        )
+        # Metadata verification result and trusted digest comparison for all
+        # three archives, recorded before the first extraction, not merely the
+        # bytes seen at extraction time.
+        verified = proc.verified_before_first_extraction()
+        self.assertEqual(
+            verified,
+            {str(deb): (expected_metadata(package, EXPLICIT_AVAILABLE), TRUSTED_SHA256[package]) for package, deb in debs.items()},
+            f"metadata verification and digest comparison of all three archives did not precede the first extraction; ledger={proc.records}",
         )
         self.assertEqual(
             sorted((Path(path).name, digest, meta) for path, digest, meta in proc.extracts),
@@ -654,6 +728,79 @@ class TestF51PostgresRevisionRegression(unittest.TestCase):
         home, trace_dir, port = self.fixture("retention-clean")
         self.dispose(home, trace_dir, port)
         self.assertFalse(home.exists() or trace_dir.exists())
+
+    def lifecycle_body(self) -> None:
+        """Body of the nested lifecycle runs below: one owned fixture, then
+        the scenario's obstacle. Never collected (no `test` prefix)."""
+        home, trace_dir, port = self.own("lifecycle")
+        self.lifecycle_fixture = (home, trace_dir, port)
+        self.scenario(self, home, trace_dir, port)
+
+    def test_harness_control_unittest_lifecycle_disposes_before_root_and_retains_evidence(self) -> None:
+        """The real unittest lifecycle (setUp, body, cleanups last-in-first-out,
+        no tearDown) is exercised through TestCase.run. A safe fixture is
+        disposed before the root is removed; a missing owned home, a busy port,
+        a live owned process and a failing stop invocation each make the run
+        report an uncertain cleanup and keep home and trace under the root."""
+        assert_disposable_environment(self)
+
+        def safe(case: TestF51PostgresRevisionRegression, home: Path, trace_dir: Path, port: int) -> None:
+            return None
+
+        def missing_home(case, home, trace_dir, port) -> None:
+            shutil.rmtree(home)
+
+        def busy_port(case, home, trace_dir, port) -> None:
+            case.scenario_listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            case.scenario_listener.bind(("127.0.0.1", port))
+            case.scenario_listener.listen(1)
+
+        def live_process(case, home, trace_dir, port) -> None:
+            case.scenario_process = subprocess.Popen(["sleep", "60", str(home)])
+
+        def stop_exception(case, home, trace_dir, port) -> None:
+            # Owned binaries exist, so disposal must invoke stop/status, but
+            # the harness directory is read-only: that invocation raises.
+            write_stub_binaries(home / "pg" / "app" / "bin")
+            trace_dir.chmod(0o500)
+
+        cases = {
+            "safe": (safe, False),
+            "missing-home": (missing_home, True),
+            "busy-port": (busy_port, True),
+            "live-process": (live_process, True),
+            "stop-exception": (stop_exception, True),
+        }
+        for label, (scenario, uncertain) in cases.items():
+            with self.subTest(case=label):
+                case = type(self)("lifecycle_body")
+                case.scenario = scenario
+                result = unittest.TestResult()
+                try:
+                    case.run(result)
+                finally:
+                    listener = getattr(case, "scenario_listener", None)
+                    if listener is not None:
+                        listener.close()
+                    process = getattr(case, "scenario_process", None)
+                    if process is not None:
+                        process.kill()
+                        process.wait()
+                home, trace_dir, _ = case.lifecycle_fixture
+                reported = [text for _, text in result.errors + result.failures]
+                if not uncertain:
+                    self.assertTrue(result.wasSuccessful(), f"{label}: safe lifecycle reported problems: {reported}")
+                    self.assertEqual(case.cleanup_order, ["dispose", "root"], f"{label}: disposal did not precede root removal")
+                    self.assertFalse(case.tmpdir.exists(), f"{label}: disposed fixture root was not removed")
+                    continue
+                trace_dir.chmod(0o700)
+                self.assertFalse(result.wasSuccessful(), f"{label}: uncertain cleanup was not reported")
+                self.assertTrue(any("uncertain cleanup" in text for text in reported), f"{label}: reported problems do not name the uncertain cleanup: {reported}")
+                self.assertTrue(case.tmpdir.exists() and trace_dir.exists(), f"{label}: trace evidence was removed despite the uncertain cleanup")
+                if label != "missing-home":
+                    self.assertTrue(home.exists(), f"{label}: owned home was removed despite the uncertain cleanup")
+                self.assertEqual(case.cleanup_order, ["root"], f"{label}: fixture recorded as disposed although cleanup was uncertain")
+                shutil.rmtree(case.tmpdir)
 
 
 if __name__ == "__main__":
