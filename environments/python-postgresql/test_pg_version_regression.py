@@ -66,6 +66,9 @@ TRACED_COMMANDS = ("apt-get", "apt-cache", "dpkg", "dpkg-deb", "sha256sum", "uv"
 # emitted before any download, extraction or cluster initialization. A bare
 # filename inside an unrelated error message does not satisfy it.
 CACHE_REJECTION = re.compile(r"^F51 cache integrity rejected: (?P<deb>\S+)$", re.MULTILINE)
+# Explicit integrity decision per archive before its extraction: setup.sh states
+# that it compared the archive against the authenticated digest and accepted it.
+INTEGRITY_ACCEPT = re.compile(r"^F51 package integrity accepted: (?P<deb>\S+)$", re.MULTILINE)
 # Traced commands that mutate archives, the unpack tree, venvs or credentials.
 MUTATING_COMMANDS = ("apt-get", "dpkg", "uv")
 
@@ -75,8 +78,9 @@ SHIM = """#!/bin/sh
 name="${0##*/}"
 printf '%s\\t%s\\n' "$name" "$*" >>"$F51_TEST_COMMAND_TRACE"
 if [ "$name" = dpkg-deb ] && [ "$1" = -f ]; then
-	out="$(PATH="$F51_TEST_REAL_PATH" dpkg-deb "$@" 2>/dev/null | tr '\\n' ' ')"
-	printf 'VERIFY\\t%s\\t%s\\t%s\\n' "$2" "$?" "$out" >>"$F51_TEST_EXTRACT_LEDGER"
+	# One real invocation: its stdout, joined on one line, and its own exit status.
+	out="$(PATH="$F51_TEST_REAL_PATH" dpkg-deb "$@" 2>/dev/null)"; rc=$?
+	printf 'VERIFY\\t%s\\t%s\\t%s\\n' "$2" "$rc" "$(printf '%s' "$out" | tr '\\n' ' ')" >>"$F51_TEST_EXTRACT_LEDGER"
 fi
 if [ "$name" = sha256sum ] && [ "$#" -eq 1 ] && [ -f "$1" ]; then
 	printf 'SHA256\\t%s\\t%s\\n' "$1" "$(PATH="$F51_TEST_REAL_PATH" sha256sum "$1" | cut -d' ' -f1)" >>"$F51_TEST_EXTRACT_LEDGER"
@@ -200,17 +204,20 @@ class SetupResult:
         return seen
 
     def verified_before_first_extraction(self) -> dict[str, tuple[str, str]]:
-        """Archives whose dpkg-deb metadata was read and whose digest was
-        computed ahead of the first `dpkg -x`, by archive path:
-        path -> (metadata, digest)."""
+        """Archives whose dpkg-deb metadata was read successfully and whose
+        digest was computed ahead of the first `dpkg -x`, by archive path:
+        path -> (metadata, digest). A metadata read that exited non-zero or
+        printed nothing is not an observation and is left out."""
         metadata: dict[str, str] = {}
         digests: dict[str, str] = {}
         for record in self.records:
             if record[0] == "EXTRACT":
                 break
-            if record[0] == "VERIFY":
-                metadata[record[1]] = " ".join(str(record[3]).split())
-            elif record[0] == "SHA256":
+            if record[0] == "VERIFY" and len(record) == 4:
+                status, text = str(record[2]), " ".join(str(record[3]).split())
+                if status == "0" and text:
+                    metadata[record[1]] = text
+            elif record[0] == "SHA256" and len(record) == 3 and str(record[2]):
                 digests[record[1]] = str(record[2])
         return {path: (metadata[path], digests[path]) for path in metadata if path in digests}
 
@@ -346,6 +353,10 @@ class TestF51PostgresRevisionRegression(unittest.TestCase):
         self.tmpdir = Path(tempfile.mkdtemp(prefix="f51-reg-"))
         self.retained: set[Path] = set()
         self.disposed: set[Path] = set()
+        # Scratch fixtures never run setup.sh; owned fixtures do, and are only
+        # ever removed by a positively completed disposal.
+        self.scratch: set[Path] = set()
+        self.owned: set[Path] = set()
         self.registered: set[Path] = set()
         self.cleanup_order: list[str] = []
         self.addCleanup(self.remove_root)
@@ -353,13 +364,20 @@ class TestF51PostgresRevisionRegression(unittest.TestCase):
     def remove_root(self) -> None:
         """Final cleanup: remove the root only once every fixture reached a
         known end state. Retained directories stay in place with the root;
-        registered directories that never ran setup.sh are removed; any other
-        path is reported and nothing is erased."""
+        scratch fixtures that never ran setup.sh are removed; an owned fixture
+        that was neither positively disposed nor registered as retained (its
+        disposal failed or was interrupted) is kept and reported, never erased;
+        any unregistered path is reported and nothing is erased."""
         self.cleanup_order.append("root")
         unknown = sorted(str(path) for path in self.tmpdir.iterdir() if path not in self.registered)
         if unknown:
             self.fail(f"{HARNESS}: unregistered paths left under {self.tmpdir}, nothing removed: {unknown}")
-        for path in sorted(self.registered - self.retained - self.disposed):
+        unfinished = sorted(self.owned - self.retained - self.disposed)
+        if unfinished:
+            self.retained.update(unfinished)
+            print(f"{HARNESS}: owned fixtures without a completed disposal kept under {self.tmpdir}: {sorted(str(path) for path in unfinished)}")
+            self.fail(f"{HARNESS}: {len(unfinished) // 2} owned fixture(s) were not positively disposed; directories retained as evidence")
+        for path in sorted(self.scratch - self.retained - self.disposed):
             shutil.rmtree(path)
         if self.retained:
             print(f"{HARNESS}: retained evidence kept under {self.tmpdir}: {sorted(str(path) for path in self.retained)}")
@@ -375,11 +393,14 @@ class TestF51PostgresRevisionRegression(unittest.TestCase):
         trace_dir.mkdir()
         (trace_dir / "home").mkdir()
         self.registered.update({home, trace_dir})
+        self.scratch.update({home, trace_dir})
         return home, trace_dir, reserve_unused_port()
 
     def own(self, name: str) -> tuple[Path, Path, int]:
         """Fixture whose cleanup is registered before setup.sh can run."""
         home, trace_dir, port = self.fixture(name)
+        self.scratch.difference_update({home, trace_dir})
+        self.owned.update({home, trace_dir})
         self.addCleanup(self.dispose, home, trace_dir, port)
         return home, trace_dir, port
 
@@ -617,6 +638,15 @@ class TestF51PostgresRevisionRegression(unittest.TestCase):
             {str(deb): (expected_metadata(package, EXPLICIT_AVAILABLE), TRUSTED_SHA256[package]) for package, deb in debs.items()},
             f"metadata verification and digest comparison of all three archives did not precede the first extraction; ledger={proc.records}",
         )
+        # Computing a digest is not comparing it: setup.sh must state, per
+        # archive and before extracting it, that it reached an integrity
+        # decision against the authenticated digest and accepted the archive.
+        accepted = {match.group("deb") for match in INTEGRITY_ACCEPT.finditer(proc.combined)}
+        self.assertEqual(
+            accepted,
+            {deb.name for deb in debs.values()},
+            f"setup.sh did not report an accepted integrity decision for each of the three archives:\n{proc.combined}",
+        )
         self.assertEqual(
             sorted((Path(path).name, digest, meta) for path, digest, meta in proc.extracts),
             sorted((deb.name, TRUSTED_SHA256[package], expected_metadata(package, EXPLICIT_AVAILABLE)) for package, deb in debs.items()),
@@ -756,7 +786,23 @@ class TestF51PostgresRevisionRegression(unittest.TestCase):
             case.scenario_listener.listen(1)
 
         def live_process(case, home, trace_dir, port) -> None:
-            case.scenario_process = subprocess.Popen(["sleep", "60", str(home)])
+            # A real, bounded sleeping child that carries the owned path in its
+            # environment (so owned_processes can recognise it). GNU sleep
+            # rejects extra operands and would exit at once, so the path must
+            # not be passed as an argument.
+            case.scenario_process = subprocess.Popen(
+                ["sleep", "60"],
+                env={**os.environ, "F51_TEST_OWNED_HOME": str(home)},
+            )
+            # Prove the child is alive and recognised before disposal is exercised.
+            if case.scenario_process.poll() is not None:
+                case.scenario_process = None
+                raise AssertionError(f"{HARNESS}: live-process control child exited immediately")
+            if case.scenario_process.pid not in owned_processes(home):
+                case.scenario_process.kill()
+                case.scenario_process.wait()
+                case.scenario_process = None
+                raise AssertionError(f"{HARNESS}: live-process control child does not reference {home}")
 
         def stop_exception(case, home, trace_dir, port) -> None:
             # Owned binaries exist, so disposal must invoke stop/status, but
