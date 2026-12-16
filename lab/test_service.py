@@ -94,7 +94,13 @@ class Access(unittest.TestCase):
 
         for _ in range(2):
             proc = subprocess.Popen(
-                [sys.executable, "-u", "service.py", str(self.path), "0"],
+                [
+                    sys.executable,
+                    "-u",
+                    str(Path(__file__).with_name("service.py")),
+                    str(self.path),
+                    "0",
+                ],
                 stdout=subprocess.PIPE,
                 text=True,
                 env={"PATH": os.environ["PATH"]},
