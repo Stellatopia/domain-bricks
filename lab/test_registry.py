@@ -28,3 +28,31 @@ class Store(unittest.TestCase):
                   dict(SEARCH,attributes={'limit':0}),dict(SEARCH,attributes={'max_length':5})]:
             with self.assertRaises(ValueError):
                 validate_definition(d)
+
+    def test_versions(self):
+        from registry import Conflict
+        import sqlite3
+        v2=dict(READ,attributes={'max_length':15})
+        self.db.publish(v2,1)
+        self.assertEqual(Registry(self.path).read('tool.read'),dict(v2,version=2))
+        self.assertEqual(self.db.read('tool.read',1),dict(READ,version=1))
+        with self.assertRaises(Conflict):
+            self.db.publish(READ,1)
+        with self.assertRaises(ValueError):
+            self.db.publish(READ,True)
+        for verb in ['DELETE FROM tools','UPDATE tools SET version=20']:
+            with self.assertRaises(sqlite3.IntegrityError), self.db.transaction(True) as conn:
+                conn.execute(verb)
+
+    def test_concurrent(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from registry import Conflict
+        def submit(n):
+            try:
+                self.db.publish(dict(READ,attributes={'max_length':n}),1)
+                return True
+            except Conflict:
+                return False
+        with ThreadPoolExecutor(2) as pool:
+            self.assertEqual(sum(pool.map(submit,[2,3])),1)
+        self.assertEqual(self.db.read('tool.read')['version'],2)
