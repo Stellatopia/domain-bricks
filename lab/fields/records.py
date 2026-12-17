@@ -38,6 +38,25 @@ def validate(key, kind, fields, ceiling, existing):
         raise ValueError("unknown type or fields")
 
 
+def valid_revision(previous, current, count):
+    return 1 <= current <= count and previous <= current
+
+
+def valid_keys(kind, names):
+    if kind == "snapshot":
+        if len(names) != 2:
+            return False
+        return all(name == "rules" or name == "rows" for name in names)
+    if kind == "row":
+        if len(names) != 4:
+            return False
+        return all(
+            name == "id" or name == "kind" or name == "fields" or name == "revision"
+            for name in names
+        )
+    return False
+
+
 class Catalog:
     """One writer, trusted private file. Rule revisions are append-only indices."""
 
@@ -47,12 +66,24 @@ class Catalog:
         self._rows = {}
         if path.exists():
             snapshot = json.loads(path.read_text())
+            if (
+                type(snapshot) is not dict
+                or not valid_keys("snapshot", list(snapshot))
+                or type(snapshot["rules"]) is not list
+                or type(snapshot["rows"]) is not list
+            ):
+                raise ValueError("invalid snapshot")
+            previous = 0
             for limit in snapshot["rules"]:
                 self._check_limit(limit)
                 self._rules.append(limit)
             for row in snapshot["rows"]:
+                if type(row) is not dict or not valid_keys("row", list(row)):
+                    raise ValueError("invalid row")
                 rev = row["revision"]
-                if type(rev) is not int or not 1 <= rev <= len(self._rules):
+                if type(rev) is not int or not valid_revision(
+                    previous, rev, len(self._rules)
+                ):
                     raise ValueError("unknown rule")
                 validate(
                     row["id"],
@@ -61,6 +92,7 @@ class Catalog:
                     self._rules[rev - 1],
                     self._rows,
                 )
+                previous = rev
                 self._rows[row["id"]] = row
 
     @staticmethod
