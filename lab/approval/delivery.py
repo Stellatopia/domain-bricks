@@ -28,6 +28,20 @@ def valid_metadata(event_id, actor):
     return not any(ch in "\r\n" for ch in event_id + actor)
 
 
+def receipt_matches(action, ack, action_matches, ack_matches):
+    return (
+        (ack is False or action is True)
+        and (action is False or action_matches is True)
+        and (ack is False or ack_matches is True)
+    )
+
+
+def ordered_effect(prior_complete, event, action, ack):
+    if action is False and ack is False:
+        return True
+    return prior_complete is True and event is True
+
+
 class Consumer:
     """One trusted directory and one writer per synthetic approval.
 
@@ -46,7 +60,32 @@ class Consumer:
                 raise ValueError("incorrect filename")
             self._validate(event)
             self._index(event)
+        self._check_receipts()
         self._drain(None)
+
+    def _check_receipts(self):
+        """Check the whole stored prefix before repairing even the first missing ack."""
+        prior_complete = True
+        for v in (1, 2, 3):
+            source = self._path("event", v)
+            action = self._path("action", v)
+            ack = self._path("ack", v)
+            present, confirmed = action.exists(), ack.exists()
+            if (
+                action.is_symlink()
+                or ack.is_symlink()
+                or not ordered_effect(
+                    prior_complete, v in self.events, present, confirmed
+                )
+                or not receipt_matches(
+                    present,
+                    confirmed,
+                    present and source.samefile(action),
+                    confirmed and source.samefile(ack),
+                )
+            ):
+                raise ValueError("inconsistent stored receipts")
+            prior_complete = confirmed
 
     def _path(self, kind, v):
         return self.root / f"{kind}-{v}.json"
