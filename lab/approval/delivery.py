@@ -42,6 +42,27 @@ def ordered_effect(prior_complete, event, action, ack):
     return prior_complete is True and event is True
 
 
+def event_keys(names):
+    return len(names) == 5 and set(names) == {"version", "id", "actor", "time", "state"}
+
+
+def receipt_name(name):
+    return name in (
+        "action-1.json",
+        "action-2.json",
+        "action-3.json",
+        "ack-1.json",
+        "ack-2.json",
+        "ack-3.json",
+    )
+
+
+def _decode_event(pairs):
+    if not event_keys([key for key, _ in pairs]):
+        raise ValueError("ambiguous event envelope")
+    return dict(pairs)
+
+
 class Consumer:
     """One trusted directory and one writer per synthetic approval.
 
@@ -55,7 +76,7 @@ class Consumer:
         self.ids = {}
         self.cursor = 0
         for path in self.root.glob("event-*.json"):
-            event = json.loads(path.read_text())
+            event = json.loads(path.read_text(), object_pairs_hook=_decode_event)
             if path != self._path("event", event["version"]):
                 raise ValueError("incorrect filename")
             self._validate(event)
@@ -65,6 +86,9 @@ class Consumer:
 
     def _check_receipts(self):
         """Check the whole stored prefix before repairing even the first missing ack."""
+        for pattern in ("action-*.json", "ack-*.json"):
+            if any(not receipt_name(p.name) for p in self.root.glob(pattern)):
+                raise ValueError("unknown receipt filename")
         prior_complete = True
         for v in (1, 2, 3):
             source = self._path("event", v)
@@ -106,7 +130,7 @@ class Consumer:
         return self.cursor + 1 if self.cursor < max(self.events, default=0) else None
 
     def _validate(self, e):
-        if type(e) is not dict or set(e) != {"version", "id", "actor", "time", "state"}:
+        if type(e) is not dict or not event_keys(list(e)):
             raise ValueError("invalid envelope")
         v = e["version"]
         if (
