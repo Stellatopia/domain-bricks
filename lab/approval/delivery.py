@@ -1,0 +1,123 @@
+import json
+import os
+import tempfile
+from pathlib import Path
+
+
+def compatible_identity(same_id, same_version, identical):
+    return same_id == same_version == identical
+
+
+def valid_transition(previous, current):
+    if previous == "start":
+        return current == "submitted"
+    if previous == "submitted":
+        return current == "reviewed"
+    if previous == "reviewed":
+        return current == "approved" or current == "rejected"
+    return False
+
+
+def valid_metadata(event_id, actor):
+    if len(event_id) == 0 or len(actor) == 0:
+        return False
+    if event_id.startswith(" ") or event_id.endswith(" "):
+        return False
+    if actor.startswith(" ") or actor.endswith(" "):
+        return False
+    return not any(ch in "\r\n" for ch in event_id + actor)
+
+
+class Consumer:
+    """One trusted directory and one writer per synthetic approval.
+
+    Immutable event files double as local action receipts via exclusive hard links.
+    Recovery covers process exit, not power loss or remote side effects.
+    """
+
+    def __init__(self, root):
+        self.root = Path(root)
+        self.events = {}
+        self.ids = {}
+        self.cursor = 0
+        for path in self.root.glob("event-*.json"):
+            event = json.loads(path.read_text())
+            if path != self._path("event", event["version"]):
+                raise ValueError("incorrect filename")
+            self._validate(event)
+            self._index(event)
+        self._drain(None)
+
+    def _path(self, kind, v):
+        return self.root / f"{kind}-{v}.json"
+
+    @property
+    def latest(self):
+        return dict(self.events[max(self.events)]) if self.events else None
+
+    @property
+    def effects(self):
+        return [
+            json.loads(self._path("action", v).read_text())
+            for v in range(1, self.cursor + 1)
+        ]
+
+    @property
+    def gap(self):
+        return self.cursor + 1 if self.cursor < max(self.events, default=0) else None
+
+    def _validate(self, e):
+        if type(e) is not dict or set(e) != {"version", "id", "actor", "time", "state"}:
+            raise ValueError("invalid envelope")
+        v = e["version"]
+        if (
+            type(v) is not int
+            or not 1 <= v <= 3
+            or type(e["time"]) is not int
+            or e["time"] < 0
+        ):
+            raise ValueError("invalid sequence or time")
+        if not all(
+            type(e[k]) is str for k in ("id", "actor", "state")
+        ) or not valid_metadata(e["id"], e["actor"]):
+            raise ValueError("invalid identity")
+        if not valid_transition(("start", "submitted", "reviewed")[v - 1], e["state"]):
+            raise ValueError("invalid approval stage")
+        if not compatible_identity(
+            e["id"] in self.ids, v in self.events, self.events.get(v) == e
+        ):
+            raise ValueError("conflicting history")
+
+    def _index(self, e):
+        self.events[e["version"]] = dict(e)
+        self.ids[e["id"]] = e["version"]
+
+    def accept(self, event, *, after_action=None):
+        self._validate(event)
+        v = event["version"]
+        if v not in self.events:
+            with tempfile.NamedTemporaryFile(
+                mode="w", dir=self.root, delete=False
+            ) as f:
+                json.dump(event, f, sort_keys=True)
+                f.flush()
+                os.fsync(f.fileno())
+            os.link(f.name, self._path("event", v))
+            self._index(event)
+        self._drain(after_action)
+
+    def _drain(self, after_action):
+        while self.cursor + 1 in self.events:
+            v = self.cursor + 1
+            source = self._path("event", v)
+            for kind in ("action", "ack"):
+                target = self._path(kind, v)
+                try:
+                    os.link(source, target)
+                except FileExistsError:
+                    if not source.samefile(target):
+                        raise ValueError("conflicting receipt") from None
+                else:
+                    if kind == "action" and after_action:
+                        after_action()
+            self.cursor = v
