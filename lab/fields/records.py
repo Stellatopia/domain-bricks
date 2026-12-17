@@ -57,6 +57,13 @@ def valid_keys(kind, names):
     return False
 
 
+def _unique_object(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("ambiguous snapshot key")
+    return fields
+
+
 class Catalog:
     """One writer, trusted private file. Rule revisions are append-only indices."""
 
@@ -65,7 +72,7 @@ class Catalog:
         self._rules = []
         self._rows = {}
         if path.exists():
-            snapshot = json.loads(path.read_text())
+            snapshot = json.loads(path.read_text(), object_pairs_hook=_unique_object)
             if (
                 type(snapshot) is not dict
                 or not valid_keys("snapshot", list(snapshot))
