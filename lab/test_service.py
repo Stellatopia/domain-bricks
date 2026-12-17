@@ -124,3 +124,129 @@ class Access(unittest.TestCase):
         self.assertEqual(self.get("?offset=99")[1], {"items": [], "total": 3})
         for q in ["?offset=00", "?limit=101", "?limit=", "?type=write", "?offset=%2B1"]:
             self.assertEqual(self.get(q)[0], 400)
+
+
+class ProcessBoundary(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import subprocess
+        import sys
+
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        cls.path = Path(tmp.name) / "registry.db"
+        store = Registry(cls.path)
+        lab = Path(__file__).parent
+        cls.catalog = json.loads((lab / "catalog.json").read_text())
+        for row in reversed(cls.catalog):
+            store.publish(row, 0)
+        cls.keys = {}
+        for role in ["both", "inventory", "none", "read_only"]:
+            cls.keys[role] = store.enroll(role)
+            for row in cls.catalog:
+                if role == "both" or (
+                    role in ("inventory", "read_only") and row["type"] == "inventory"
+                ):
+                    store.grant(role, row["id"], "read")
+                    if role != "read_only":
+                        store.grant(role, row["id"], "invoke")
+
+        def launch():
+            proc = subprocess.Popen(
+                [sys.executable, str(lab / "service.py"), str(cls.path), "0"],
+                stdout=subprocess.PIPE,
+                text=True,
+            )
+            cls.port = int(proc.stdout.readline())
+
+            def stop():
+                proc.terminate()
+                proc.wait(timeout=5)
+                proc.stdout.close()
+
+            return stop
+
+        stop = launch()
+        try:
+            store.publish(dict(cls.catalog[0], attributes={"warehouse": "W10"}), 1)
+        finally:
+            stop()
+        cls.addClassCleanup(launch())
+
+    def request(self, role, suffix, method="GET"):
+        from http.client import HTTPConnection
+
+        conn = HTTPConnection("127.0.0.1", self.port, timeout=3)
+        try:
+            conn.request(
+                method,
+                "/tools" + suffix,
+                headers={"Authorization": "Bearer " + self.keys[role]},
+            )
+            r = conn.getresponse()
+            return r.status, json.load(r) if method == "GET" else None
+        finally:
+            conn.close()
+
+    def test_pages(self):
+        i, t = [x["id"] for x in self.catalog]
+        for case, role, kind, ids in [
+            ("DB01", "both", "", [i, t]),
+            ("DB02", "inventory", "", [i]),
+            ("DB03", "none", "", []),
+            ("DB04", "inventory", "&type=ticket", []),
+            ("DB05", "both", "&type=ticket", [t]),
+        ]:
+            with self.subTest(case=case):
+                for offset in range(len(ids) + 1):
+                    status, data = self.request(
+                        role, f"?limit=1&offset={offset}" + kind
+                    )
+                    self.assertEqual(status, 200)
+                    self.assertEqual(data["total"], len(ids))
+                    self.assertEqual(
+                        [x["id"] for x in data["items"]], ids[offset : offset + 1]
+                    )
+
+    def test_DB07_history(self):
+        for suffix, version, warehouse in [
+            ("", 2, "W10"),
+            ("/versions/1", 1, "W9"),
+            ("/versions/2", 2, "W10"),
+        ]:
+            with self.subTest(version=suffix):
+                self.assertEqual(
+                    self.request("both", "/inventory.lookup" + suffix),
+                    (
+                        200,
+                        dict(
+                            self.catalog[0],
+                            version=version,
+                            attributes={"warehouse": warehouse},
+                        ),
+                    ),
+                )
+        self.assertEqual(
+            self.request("both", "/inventory.lookup/versions/3"), (404, {})
+        )
+
+    def test_DB10_hidden(self):
+        for suffix in ["", "/versions/1", "/versions/1/authorize"]:
+            self.assertEqual(
+                self.request("inventory", "/ticket.lookup" + suffix), (404, {})
+            )
+        self.assertEqual(self.request("inventory", "/ticket.lookup", "POST")[0], 501)
+        self.assertEqual(
+            Registry(self.path).read("ticket.lookup"), dict(self.catalog[1], version=1)
+        )
+
+    def test_DB11_read_only(self):
+        self.assertEqual(self.request("read_only", "/inventory.lookup")[0], 200)
+        self.assertEqual(
+            self.request("read_only", "/inventory.lookup/versions/2/authorize"),
+            (404, {}),
+        )
+        self.assertEqual(
+            self.request("both", "/inventory.lookup/versions/2/authorize"),
+            (200, {"allowed": True}),
+        )

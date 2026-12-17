@@ -15,6 +15,8 @@ class Conflict(Exception):
 
 def render(row):
     tool, kind, version, attributes = row
+    if kind in ("inventory", "ticket"):
+        return dict(json.loads(attributes), id=tool, type=kind, version=version)
     return {
         "id": tool,
         "type": kind,
@@ -71,7 +73,9 @@ class Registry:
                     d["id"],
                     d["type"],
                     version,
-                    json.dumps(d["attributes"], sort_keys=True),
+                    json.dumps(
+                        d if "input_schema" in d else d["attributes"], sort_keys=True
+                    ),
                 ),
             )
         return dict(d, version=version)

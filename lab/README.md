@@ -33,3 +33,18 @@ Start python service.py FILE 0, read the loopback port from stdout. Bearer-authe
 Both read and invoke grants and the current version are required for execution.
 Grants are per tool and continue across versions. A 404 is denial. The check cannot
 guarantee authorization after its response. No deployment or public exposure.
+
+## Catalog regression
+
+In addition to lookup and search, catalog.json shows two bounded definitions
+with one required string and typed extension metadata. The versioned payload
+stores their schema and description alongside the attributes. Only local
+operators can publish. A transaction commit makes a new maximum revision
+visible, with no separate mutable pointer. DB09 aborts after insertion and
+before commit. There is no recovery daemon or remote administration endpoint.
+
+From the checkout run PYTHONPATH=lab python3.12 -m unittest test_registry
+for DB06/08/09 and PYTHONPATH=lab python3.12 -m unittest test_service for
+DB01–05/07/10/11. The latter launches a fresh loopback service process, publishes
+a second revision, restarts it and shares that read-only fixture across cases.
+These are local SQLite and capability tests only.

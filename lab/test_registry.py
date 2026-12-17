@@ -56,18 +56,64 @@ class Store(unittest.TestCase):
             ):
                 conn.execute(verb)
 
-    def test_concurrent(self):
+    def inventory(self):
+        import json
+
+        row = json.loads(Path(__file__).with_name("catalog.json").read_text())[0]
+        self.db.publish(row, 0)
+        return row
+
+    def versions(self):
+        import sqlite3
+        from contextlib import closing
+
+        with closing(sqlite3.connect(self.path)) as db:
+            return list(
+                db.execute(
+                    "SELECT version FROM tools WHERE id='inventory.lookup' ORDER BY version"
+                )
+            )
+
+    def test_DB06_atomic_validation(self):
+        row = self.inventory()
+        with self.assertRaises(ValueError):
+            self.db.publish(dict(row, attributes={"warehouse": False}), 1)
+        self.assertEqual(Registry(self.path).read(row["id"]), dict(row, version=1))
+
+    def test_DB08_concurrent(self):
         from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
 
         from registry import Conflict
 
+        row = self.inventory()
+        gate = Barrier(2, timeout=5)
+
         def submit(n):
+            store = Registry(self.path)
+            gate.wait()
             try:
-                self.db.publish(dict(READ, attributes={"max_length": n}), 1)
-                return True
+                return store.publish(dict(row, attributes={"warehouse": n}), 1)
             except Conflict:
-                return False
+                return None
 
         with ThreadPoolExecutor(2) as pool:
-            self.assertEqual(sum(pool.map(submit, [2, 3])), 1)
-        self.assertEqual(self.db.read("tool.read")["version"], 2)
+            results = list(pool.map(submit, ["W10", "W11"]))
+        self.assertEqual(results.count(None), 1)
+        self.assertEqual(self.versions(), [(1,), (2,)])
+        self.assertEqual(
+            Registry(self.path).read(row["id"]), next(r for r in results if r)
+        )
+
+    def test_DB09_abort(self):
+        import sqlite3
+
+        row = self.inventory()
+        with self.db.transaction(True) as db:
+            db.execute(
+                "CREATE TRIGGER fault AFTER INSERT ON tools WHEN NEW.version=2 BEGIN SELECT RAISE(ABORT,'precommit'); END"
+            )
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "precommit"):
+            self.db.publish(dict(row, attributes={"warehouse": "W10"}), 1)
+        self.assertEqual(self.versions(), [(1,)])
+        self.assertEqual(Registry(self.path).read(row["id"]), dict(row, version=1))

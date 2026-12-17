@@ -12,7 +12,7 @@ def parse_page(query):
     if len(values) != len(pairs) or set(values) - {"type", "limit", "offset"}:
         raise ValueError("invalid query")
     kind = values.get("type")
-    if kind not in (None, "lookup", "search"):
+    if kind not in (None, "lookup", "search", "inventory", "ticket"):
         raise ValueError("unknown kind")
 
     def number(name, default, minimum, maximum):

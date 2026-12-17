@@ -28,6 +28,38 @@ def validate_revision(value):
 
 def validate_definition(d):
     """Return d if it is a valid catalog definition, else raise ValueError."""
+    if isinstance(d, dict) and d.get("type") in ("inventory", "ticket"):
+        validate_code(d.get("id"))
+        if (
+            set(d) != {"id", "type", "attributes", "description", "input_schema"}
+            or not isinstance(d["description"], str)
+            or not d["description"].strip()
+        ):
+            raise ValueError("invalid definition")
+        arg, attr = (
+            ("sku", "warehouse") if d["type"] == "inventory" else ("ticket_id", "queue")
+        )
+        attrs = d["attributes"]
+        if (
+            not isinstance(attrs, dict)
+            or set(attrs) != {attr}
+            or not isinstance(attrs[attr], str)
+            or not re.fullmatch("[A-Z][0-9]{1,8}", attrs[attr])
+        ):
+            raise ValueError("bad attributes")
+        schema = d["input_schema"]
+        if (
+            schema
+            != {
+                "type": "object",
+                "properties": {arg: {"type": "string"}},
+                "required": [arg],
+                "additionalProperties": False,
+            }
+            or schema["additionalProperties"] is not False
+        ):
+            raise ValueError("invalid input schema")
+        return d
     if not isinstance(d, dict) or set(d) != {"id", "type", "attributes"}:
         raise ValueError(f"definition must have exactly id, type, attributes: {d!r}")
     validate_code(d["id"])
