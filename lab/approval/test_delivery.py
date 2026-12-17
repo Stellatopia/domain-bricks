@@ -14,13 +14,13 @@ from delivery import Consumer
 
 
 def event(v):
-    return dict(
-        id=f"e{v}",
-        version=v,
-        actor="operator",
-        time=100 + v,
-        state=["submitted", "reviewed", "approved"][v - 1],
-    )
+    return {
+        "id": f"e{v}",
+        "version": v,
+        "actor": "operator",
+        "time": 100 + v,
+        "state": ["submitted", "reviewed", "approved"][v - 1],
+    }
 
 
 class Delivery(unittest.TestCase):
@@ -44,12 +44,12 @@ class Delivery(unittest.TestCase):
     def test_conflict(self):
         self.c.accept(event(1))
         for changes in [
-            dict(id="x"),
-            dict(actor="other"),
-            dict(version=2),
-            dict(time=500),
-            dict(version=True),
-            dict(state="unknown"),
+            {"id": "x"},
+            {"actor": "other"},
+            {"version": 2},
+            {"time": 500},
+            {"version": True},
+            {"state": "unknown"},
         ]:
             with self.assertRaises(ValueError):
                 self.c.accept(event(1) | changes)
@@ -61,6 +61,7 @@ class Delivery(unittest.TestCase):
         r = subprocess.run(
             [sys.executable, str(Path(__file__).resolve()), "crash", str(self.root)],
             timeout=10,
+            check=False,
         )
         self.assertEqual(r.returncode, 73)
         self.assertEqual(len(list(self.root.glob("action-*.json"))), 2)
