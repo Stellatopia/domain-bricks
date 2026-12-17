@@ -12,3 +12,13 @@ Read [documentation](docs/README.md), [Development Kit](docs/standards/overview.
 - Apply the adopted [author self-review](docs/standards/engineering/author-self-review-standard.md) and [engineering review](docs/standards/engineering/review-standard.md) standards once accepted; distinguish author readiness, accountable PR approval, required independent pre-merge review and CP6 acceptance. Apply the adopted AI-generated code and language profiles where relevant. A candidate policy change cannot waive its governing baseline.
 
 - For this Stellatopia repository, all engineering changes (including code, documents, specifications and contracts) require an authorized ChatGPT Review & Approval recorded in GitHub before merge. Once independently accepted and adopted, the review-context policy in the [engineering review standard](docs/standards/engineering/review-standard.md#review-context-and-independence) permits routine accountable PR review in the same development conversation after self-review, with independence explicitly disclosed. Independent pre-merge review remains mandatory for shared standards, material architecture, security/permissions/authentication/credentials, reviewer/gate mechanisms and protected test-criteria changes, and whenever other applicable gates require it. Independent CP6 acceptance remains mandatory at the applicable feature/module milestone. Until adoption, preserve existing approved gates. Specific GitHub approval transport, enforcement and merge authorization remain separate; this Stellatopia approval requirement is not imposed on external Kit adopters.
+
+## Delivery within approved scope
+
+- **Outcome First** — Resolve the main delivery blocker. Evidence and analysis support a working result.
+- **Happy Path First** — Name the smallest useful success case. Reproduce bugs first. Preserve approvals, test-first baselines, safety, data integrity and core invariants throughout. Run the main flow early, then required boundary, failure and regression checks.
+- **Continuous Execution** — Implement, test and repair within authority. Respect existing stop rules, continue independent work and change course when retries yield no new evidence.
+- **Minimum Sufficient Solution** — Reuse existing capabilities. Defer unrelated optimization and speculative abstractions.
+- **Delivery Evidence** — Give the revision, reproducible steps, observed results and gaps. Local tests alone cannot establish business success or independent acceptance.
+
+For each dispatch, launch or continuation, include the outcome, runnable scenario, mandatory checks, deferrals, authorized actions and stop conditions. Carry applicable rules inline when context loading is disabled. Resume from verified progress.
