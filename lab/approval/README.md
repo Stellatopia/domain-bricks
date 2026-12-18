@@ -11,7 +11,10 @@ and the revision to 2 returns rejected at revision 2. An already approved claim
 cannot be reviewed again. An explicit stay is allowed. The comparison operators
 are eq/ne for like-typed strings, booleans and signed integers, plus lt/le/gt/ge
 for integers in [-1000000, 1000000]. Use compact UTF-8 JSON within 4096 bytes per
-condition. Use Go int, int64 or json.Number for integer facts. Each enabled edge
+condition. Measure after decoding, using compact JSON with literal UTF-8 characters
+and required JSON escapes only. Optional transport escapes and whitespace do not
+count. Both suites use `condition_sizes.json` at the boundary. Use Go int, int64
+or json.Number for integer facts. Each enabled edge
 is tested once before a private native transition. Refusals return no new state.
 Cancellation in Go is cooperative. Python calls are synchronous.
 
