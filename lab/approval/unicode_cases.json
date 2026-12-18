@@ -1,0 +1,12 @@
+[
+  ["\\ud800","�",false],
+  ["\\udc00","�",false],
+  ["a\\udfff","a�",false],
+  ["\\ud800\\ud800","��",false],
+  ["\\ud800x\\udc00","�x�",false],
+  ["\\uD83D\\uDE00","😀",true],
+  ["\\uFFFD","�",true],
+  ["�","�",true],
+  ["\\\\ud800","\\ud800",true],
+  ["\\ud83d\\ude00\\udc00","😀�",false]
+]

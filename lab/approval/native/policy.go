@@ -139,6 +139,39 @@ func scalar(x any) (any, error) {
 	return n, nil
 }
 
+// The JSON syntax is already validated. Check the original escapes before
+// encoding/json can silently replace an unpaired surrogate with U+FFFD.
+func pairedEscapes(raw []byte) bool {
+	for i := 0; i < len(raw); i++ {
+		if raw[i] != '\\' {
+			continue
+		}
+		if !bytes.HasPrefix(raw[i:], []byte("\\u")) {
+			i++ // Consume an escaped backslash or other short escape.
+			continue
+		}
+		if i+6 > len(raw) {
+			return false
+		}
+		unit, err := strconv.ParseUint(string(raw[i+2:i+6]), 16, 16)
+		if err != nil || (unit >= 0xdc00 && unit <= 0xdfff) {
+			return false
+		}
+		if unit >= 0xd800 && unit <= 0xdbff {
+			if i+12 > len(raw) || !bytes.HasPrefix(raw[i+6:], []byte("\\u")) {
+				return false
+			}
+			low, err := strconv.ParseUint(string(raw[i+8:i+12]), 16, 16)
+			if err != nil || low < 0xdc00 || low > 0xdfff {
+				return false
+			}
+			i += 6
+		}
+		i += 5
+	}
+	return true
+}
+
 func matches(raw []byte, facts map[string]any) (bool, error) {
 	if raw == nil || string(raw) == "null" {
 		return true, nil
@@ -152,7 +185,7 @@ func matches(raw []byte, facts map[string]any) (bool, error) {
 		return false, condition
 	}
 	rhs, e := fields(c["right"], condition)
-	if e != nil || len(rhs) != 1 {
+	if e != nil || len(rhs) != 1 || !pairedEscapes(rhs["literal"]) {
 		return false, condition
 	}
 	d := json.NewDecoder(bytes.NewReader(rhs["literal"]))

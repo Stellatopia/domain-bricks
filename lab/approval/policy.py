@@ -116,6 +116,14 @@ def _matches(c, facts):
     ):
         raise Refusal("invalid_condition")
     a, b = facts.get(c["left"]), c["right"]["literal"]
+    # The JSON decoder can return isolated surrogate code points. They are
+    # not Unicode scalar values and must never participate in eq or ne.
+    try:
+        for value in (a, b):
+            if type(value) is str:
+                value.encode("utf-8")
+    except UnicodeEncodeError:
+        raise Refusal("invalid_condition") from None
     ops = {"eq": operator.eq, "ne": operator.ne}
     if type(a) is int:
         ops.update(lt=operator.lt, le=operator.le, gt=operator.gt, ge=operator.ge)
