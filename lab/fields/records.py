@@ -72,8 +72,11 @@ class Catalog:
         self._rules = []
         self._rows = {}
         self._retired = set()
-        if path.exists():
-            snapshot = json.loads(path.read_text(), object_pairs_hook=_unique_object)
+        self._baseline = self._read_bytes()
+        if self._baseline is not None:
+            snapshot = json.loads(
+                self._baseline.decode("utf-8"), object_pairs_hook=_unique_object
+            )
             if (
                 type(snapshot) is not dict
                 or not valid_keys("snapshot", [k for k in snapshot if k != "retired"])
@@ -114,6 +117,12 @@ class Catalog:
                 if k not in self._retired and r["fields"].get("site") in self._retired:
                     raise ValueError("inactive site")
 
+    def _read_bytes(self):
+        try:
+            return self.path.read_bytes()
+        except FileNotFoundError:
+            return None
+
     @staticmethod
     def _check_limit(limit):
         if type(limit) is not int or limit < 0:
@@ -125,13 +134,24 @@ class Catalog:
         payload = {"rules": rules, "rows": list(rows.values())}
         if retired:
             payload["retired"] = sorted(retired)
-        with tempfile.NamedTemporaryFile(
-            mode="w", dir=self.path.parent, delete=False
-        ) as out:
-            json.dump(payload, out)
-            out.flush()
-            os.fsync(out.fileno())
-        os.replace(out.name, self.path)
+        # Sequential handoff only. The caller must still serialize writers.
+        if self._read_bytes() != self._baseline:
+            raise RuntimeError("stale catalog; reopen before writing")
+        data = json.dumps(payload).encode("utf-8")
+        out = tempfile.NamedTemporaryFile(dir=self.path.parent, delete=False)
+        try:
+            with out:
+                out.write(data)
+                out.flush()
+                os.fsync(out.fileno())
+            os.replace(out.name, self.path)
+        except BaseException:
+            try:
+                os.unlink(out.name)
+            except FileNotFoundError:
+                pass
+            raise
+        self._baseline = data
         self._rules, self._rows, self._retired = rules, rows, retired
 
     def publish(self, ceiling):
