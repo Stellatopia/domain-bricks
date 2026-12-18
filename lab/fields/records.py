@@ -138,18 +138,20 @@ class Catalog:
         if self._read_bytes() != self._baseline:
             raise RuntimeError("stale catalog; reopen before writing")
         data = json.dumps(payload).encode("utf-8")
-        out = tempfile.NamedTemporaryFile(dir=self.path.parent, delete=False)
+        staged = None
         try:
-            with out:
+            with tempfile.NamedTemporaryFile(dir=self.path.parent, delete=False) as out:
+                staged = out.name
                 out.write(data)
                 out.flush()
                 os.fsync(out.fileno())
-            os.replace(out.name, self.path)
+            os.replace(staged, self.path)
         except BaseException:
-            try:
-                os.unlink(out.name)
-            except FileNotFoundError:
-                pass
+            if staged is not None:
+                try:
+                    os.unlink(staged)
+                except FileNotFoundError:
+                    pass
             raise
         self._baseline = data
         self._rules, self._rows, self._retired = rules, rows, retired
