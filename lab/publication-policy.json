@@ -1,0 +1,8 @@
+{
+  "id":"tool-change","revision":1,"initial":"submitted",
+  "states":["submitted","approved","rejected"],
+  "edges":[
+    {"from":"submitted","trigger":"approved","to":"approved","condition":{"left":"resource.independent","op":"eq","right":{"literal":true}}},
+    {"from":"submitted","trigger":"rejected","to":"rejected","condition":{"left":"resource.independent","op":"eq","right":{"literal":true}}}
+  ]
+}
