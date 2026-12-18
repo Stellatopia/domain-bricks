@@ -21,9 +21,9 @@ def valid_transition(previous, current):
 def valid_metadata(event_id, actor):
     if len(event_id) == 0 or len(actor) == 0:
         return False
-    if event_id.startswith(" ") or event_id.endswith(" "):
+    if not event_id.isprintable() or event_id != event_id.strip():
         return False
-    if actor.startswith(" ") or actor.endswith(" "):
+    if not actor.isprintable() or actor != actor.strip():
         return False
     return not any(ch in "\r\n" for ch in event_id + actor)
 
@@ -159,13 +159,11 @@ class Consumer:
         self._validate(event)
         v = event["version"]
         if v not in self.events:
-            with tempfile.NamedTemporaryFile(
-                mode="w", dir=self.root, delete=False
-            ) as f:
+            with tempfile.NamedTemporaryFile(mode="w", dir=self.root) as f:
                 json.dump(event, f, sort_keys=True)
                 f.flush()
                 os.fsync(f.fileno())
-            os.link(f.name, self._path("event", v))
+                os.link(f.name, self._path("event", v))
             self._index(event)
         self._drain(after_action)
 
