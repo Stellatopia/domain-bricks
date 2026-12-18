@@ -25,6 +25,32 @@ def render(row):
     }
 
 
+def discovery_row(row, kind):
+    """Unfiltered results always carry the full v1 discovery envelope."""
+    item = render(row)
+    if kind is not None or "input_schema" in item:
+        return item
+    # Explicitly filtered legacy APIs retain their original wire shape.
+    query = {"type": "string", "minLength": 1}
+    if item["type"] == "lookup":
+        query["maxLength"] = item["attributes"]["max_length"]
+        description = "Look up a record by query."
+    elif item["type"] == "search":
+        description = "Search records by query."
+    else:
+        raise ValueError("unknown tool type")
+    return dict(
+        item,
+        description=description,
+        input_schema={
+            "type": "object",
+            "required": ["query"],
+            "properties": {"query": query},
+            "additionalProperties": False,
+        },
+    )
+
+
 class Registry:
     def __init__(self, path):
         self.path = path
@@ -145,7 +171,10 @@ class Registry:
                     "SELECT t.*" + visible + " ORDER BY t.id LIMIT ? OFFSET ?",
                     (*params, limit, offset),
                 )
-                return {"total": total, "items": [render(row) for row in rows]}
+                return {
+                    "total": total,
+                    "items": [discovery_row(row, kind) for row in rows],
+                }
             actions = {
                 row[0]
                 for row in db.execute(

@@ -48,3 +48,17 @@ for DB06/08/09 and PYTHONPATH=lab python3.12 -m unittest test_service for
 DB01–05/07/10/11. The latter launches a fresh loopback service process, publishes
 a second revision, restarts it and shares that read-only fixture across cases.
 These are local SQLite and capability tests only.
+
+## Definition boundary and replay
+
+Publish complete objects, omitting the server revision. The limit is 16,384 bytes
+inclusive for compact UTF-8 JSON without ASCII escaping. Missing, null or extra
+fields are rejected. Replacement writes the full next revision. An unfiltered
+GET /tools returns the v1 discovery fields even for legacy lookup/search rows.
+Explicit lookup/search filters and legacy detail responses retain the original
+shape. Buddy requests inventory and ticket separately. Discovery grants no execution.
+
+From the checkout with Python 3.12, run
+`PYTHONPATH=lab python -m unittest test_publish_contract test_registry test_service`.
+The suites own temporary directories, create empty stores, publish the fixtures,
+reopen and check the same stores, stop their test processes and release the fixtures.
