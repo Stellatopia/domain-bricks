@@ -45,3 +45,17 @@ The proposal API rejects unknown keys and takes identities from bearer capabilit
 Restart the service without init to check persistence. For a new ID, grant publish and approve separately with local policy commands before proposing version zero. Creating a new ID does not add an executable adapter. Use the field example separately to test required fields, typed limits, references, revisions, filters, numeric order and bounded pages. Its local file has a separate lifecycle from the Registry. The PostgreSQL historical replay and Go policy tests in approval are separate checks.
 
 Run `PYTHONPATH=lab:lab/approval:lab/fields python3 -B -m pytest -q lab/test_publishing.py`. Use a new database for each test. The cases cover two competing approvals, self-review, stale or revoked writers, inactive releases, authority checks before counting, and independent HTTP requests. Stop the service before archiving its private directory. Do not publish token files or the database.
+
+## Replaying a committed decision
+
+A reviewer can consume a decision in the recent proposal history without publishing it again:
+
+```bash
+bricks --subject reviewer history inventory.lookup
+bricks --subject reviewer replay inventory.lookup PROPOSAL_ID 3 3
+bricks --subject reviewer replay inventory.lookup PROPOSAL_ID 1
+bricks --subject reviewer replay inventory.lookup PROPOSAL_ID 2
+bricks --subject reviewer replay inventory.lookup PROPOSAL_ID
+```
+
+Use a decided proposal from the most recent 100 entries for that tool. With a fresh receipt directory the latest state is already known after the first call, while ordered local action counts are 0, 1, 3 and 3. Submitting an empty sequence replays the full history. Step 1 is submission. Steps 2 and 3 represent policy review and the decision from the same committed transition. They share the reviewer and time. The reviewed step is derived, not a separate action by another person. Only local receipts are recorded, with no new decision, notification or external side effect. The current approval grant is checked before and after access. As with tokens, keep receipt files private.

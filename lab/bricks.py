@@ -152,6 +152,10 @@ def run(a):
                     "expected": int(expected),
                 },
             )
+        case ["replay", ident, proposal, *order]:
+            from replay_change import replay
+
+            return replay(home, request, ident, proposal, order)
         case ["history", ident]:
             return request("/history", {"tool": ident})
         case ["decide", proposal, state]:
@@ -169,7 +173,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "command",
         nargs="+",
-        help="init, serve, enroll, policy, list, get, propose, revisions, history, decide or fields",
+        help="init, serve, enroll, policy, list, get, propose, revisions, history, replay, decide or fields",
     )
     try:
         print(json.dumps(run(parser.parse_args()), ensure_ascii=False))
