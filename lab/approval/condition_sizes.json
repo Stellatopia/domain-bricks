@@ -1,0 +1,17 @@
+[
+  {"token": "云", "count": 400, "padding": 2644, "valid": true},
+  {"token": "\\u4e91", "count": 400, "padding": 2644, "valid": false},
+  {"token": "云", "count": 400, "padding": 2840, "valid": true},
+  {"token": "\\u4e91", "count": 400, "padding": 2840, "valid": false},
+  {"token": "\\u4e91", "count": 400, "padding": 2841, "valid": false},
+  {"token": "\\u003c\\u0026\\u003e", "count": 1000, "padding": 1040, "valid": false},
+  {"token": "\\u2028", "count": 1000, "padding": 1040, "valid": false},
+  {"token": "\\n", "count": 2000, "padding": 40, "valid": true},
+  {"token": "\\n", "count": 2000, "padding": 41, "valid": false},
+  {"token": "x", "count": 4040, "padding": 0, "valid": true},
+  {"token": "x", "count": 4041, "padding": 0, "valid": false},
+  {"token": "\\u4e91", "count": 400, "padding": 1640, "valid": true},
+  {"token": "\\u4e91", "count": 400, "padding": 1641, "valid": false},
+  {"token": "x", "count": 4000, "padding": 0, "internal": 40, "valid": true},
+  {"token": "x", "count": 4000, "padding": 0, "internal": 41, "valid": false}
+]

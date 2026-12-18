@@ -1,0 +1,13 @@
+{
+  "id": "review",
+  "revision": 1,
+  "initial": "draft",
+  "states": ["draft", "submitted", "approved", "rejected", "cancelled"],
+  "edges": [
+    {"from":"draft","trigger":"submit","to":"submitted","condition":{"left":"resource.item_count","op":"gt","right":{"literal":0}}},
+    {"from":"submitted","trigger":"review","to":"approved","condition":{"left":"resource.score","op":"ge","right":{"literal":80}}},
+    {"from":"submitted","trigger":"review","to":"rejected","condition":{"left":"resource.score","op":"lt","right":{"literal":80}}},
+    {"from":"draft","trigger":"cancel","to":"cancelled"},
+    {"from":"approved","trigger":"stay","to":"approved"}
+  ]
+}
