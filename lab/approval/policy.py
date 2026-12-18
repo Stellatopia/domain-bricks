@@ -5,6 +5,7 @@ Delivery consumes committed outcomes only; this adapter never performs actions.
 import json
 import operator
 import re
+
 from transitions import Machine
 
 
@@ -12,10 +13,14 @@ class Refusal(ValueError):
     pass
 
 
+class _Duplicate(dict):
+    """Keep a malformed object distinguishable from a plain dict at validation."""
+
+
 def _unique(pairs):
     d = dict(pairs)
     if len(d) != len(pairs):
-        raise Refusal("invalid_definition")
+        return _Duplicate(d)
     return d
 
 
@@ -110,7 +115,9 @@ def evaluate(raw, current, trigger, facts):
             raise Refusal("invalid_definition")
         if edge["trigger"] != trigger:
             continue
-        if set(edge) - {"condition"} != {"from", "trigger", "to"}:
+        if set(edge) - {"condition"} != {"from", "trigger", "to"} or not _name(
+            edge["to"]
+        ):
             raise Refusal("invalid_definition")
         if _matches(edge.get("condition"), facts):
             candidates.append(edge["to"])

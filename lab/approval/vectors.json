@@ -1,0 +1,17 @@
+[
+  ["draft","submit",{"resource.item_count":2},"submitted",""],
+  ["draft","submit",{"resource.item_count":0},"","no_transition"],
+  ["draft","cancel",{},"cancelled",""],
+  ["approved","stay",{},"approved",""],
+  ["submitted","review",{"resource.score":80},"approved",""],
+  ["submitted","review",{"resource.score":79},"rejected",""],
+  ["submitted","submit",{"resource.item_count":2},"","no_transition"],
+  ["submitted","to_approved",{},"","no_transition"],
+  ["unknown","review",{},"","invalid_state"],
+  ["draft","submit",{},"","invalid_condition"],
+  ["draft","submit",{"resource.item_count":null},"","invalid_condition"],
+  ["draft","submit",{"resource.item_count":true},"","invalid_condition"],
+  ["draft","submit",{"resource.item_count":"2"},"","invalid_condition"],
+  ["draft","submit",{"resource.item_count":2.0},"","invalid_condition"],
+  ["draft","submit",{"resource.item_count":1000001},"","invalid_condition"]
+]
