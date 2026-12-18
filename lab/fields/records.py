@@ -71,11 +71,12 @@ class Catalog:
         self.path = path
         self._rules = []
         self._rows = {}
+        self._retired = set()
         if path.exists():
             snapshot = json.loads(path.read_text(), object_pairs_hook=_unique_object)
             if (
                 type(snapshot) is not dict
-                or not valid_keys("snapshot", list(snapshot))
+                or not valid_keys("snapshot", [k for k in snapshot if k != "retired"])
                 or type(snapshot["rules"]) is not list
                 or type(snapshot["rows"]) is not list
             ):
@@ -101,21 +102,37 @@ class Catalog:
                 )
                 previous = rev
                 self._rows[row["id"]] = row
+            retired = snapshot.get("retired", [])
+            if (
+                type(retired) is not list
+                or any(type(k) is not str or k not in self._rows for k in retired)
+                or len(set(retired)) != len(retired)
+            ):
+                raise ValueError("invalid retirement")
+            self._retired = set(retired)
+            for k, r in self._rows.items():
+                if k not in self._retired and r["fields"].get("site") in self._retired:
+                    raise ValueError("inactive site")
 
     @staticmethod
     def _check_limit(limit):
         if type(limit) is not int or limit < 0:
             raise ValueError("rule ceiling")
 
-    def _commit(self, rules, rows):
+    def _commit(self, rules, rows, retired=None):
+        if retired is None:
+            retired = self._retired
+        payload = {"rules": rules, "rows": list(rows.values())}
+        if retired:
+            payload["retired"] = sorted(retired)
         with tempfile.NamedTemporaryFile(
             mode="w", dir=self.path.parent, delete=False
         ) as out:
-            json.dump({"rules": rules, "rows": list(rows.values())}, out)
+            json.dump(payload, out)
             out.flush()
             os.fsync(out.fileno())
         os.replace(out.name, self.path)
-        self._rules, self._rows = rules, rows
+        self._rules, self._rows, self._retired = rules, rows, retired
 
     def publish(self, ceiling):
         self._check_limit(ceiling)
@@ -125,6 +142,8 @@ class Catalog:
         if not self._rules:
             raise ValueError("no published rule")
         validate(key, kind, fields, self._rules[-1], self._rows)
+        if fields.get("site") in self._retired:
+            raise ValueError("inactive site")
         row = {
             "id": key,
             "kind": kind,
@@ -133,11 +152,70 @@ class Catalog:
         }
         self._commit(self._rules, self._rows | {key: row})
 
+    def _writable(self, key, writable):
+        if type(writable) not in (set, frozenset) or key not in writable:
+            raise PermissionError("write denied")
+        return self.get(key)
+
+    def update(self, key, fields, *, writable, visible):
+        """Replace all fields. The caller supplies fresh trusted authorization sets."""
+        row = self._writable(key, writable)
+        rows = self._rows.copy()
+        rows.pop(key)
+        if row["kind"] == "item":
+            site = fields.get("site") if type(fields) is dict else None
+            if (
+                type(site) is not str
+                or type(visible) not in (set, frozenset)
+                or site not in visible
+                or site in self._retired
+            ):
+                raise PermissionError("reference denied")
+        validate(key, row["kind"], fields, self._rules[-1], rows)
+        row["fields"] = dict(fields)
+        if row["kind"] == "item":
+            row["revision"] = len(self._rules)
+            rows[key] = row
+        else:
+            # Site flags do not consume quantity rules. Preserve reference order.
+            rows = self._rows | {key: row}
+        self._commit(self._rules, rows)
+
+    def delete(self, key, *, writable):
+        """Archive in place. Keep reserved identities and historical rows."""
+        row = self._writable(key, writable)
+        if row["kind"] == "site" and any(
+            k not in self._retired and r["fields"].get("site") == key
+            for k, r in self._rows.items()
+        ):
+            raise ValueError("referenced site")
+        self._commit(self._rules, self._rows, self._retired | {key})
+
     def get(self, key):
+        if key in self._retired:
+            raise KeyError(key)
         return deepcopy(self._rows[key])
 
-    def query(self, visible, mode, *, low=0, high=None, offset=0, limit=50):
-        """Caller supplies the trusted authorized ID set. Count before slicing."""
+    def query(
+        self,
+        visible,
+        mode,
+        *,
+        low=0,
+        high=None,
+        offset=0,
+        limit=50,
+        previous_scope=None,
+    ):
+        """Offset is local to the current authorized set. Restart at 0 on scope or
+        data changes. Pass the previous frozen ID set for guarded continuation.
+        """
+        if (
+            offset
+            and previous_scope is not None
+            and (type(previous_scope) is not frozenset or previous_scope != visible)
+        ):
+            raise ValueError("scope changed; restart at offset zero")
         if type(visible) not in (set, frozenset) or mode not in ("or", "and"):
             raise ValueError("scope or mode")
         if any(type(x) is not int or x < 0 for x in (low, offset, limit)) or not limit:
@@ -147,7 +225,7 @@ class Catalog:
         selected = []
         for key in visible:
             row = self._rows.get(key)
-            if row is None or row["kind"] != "item":
+            if key in self._retired or row is None or row["kind"] != "item":
                 continue
             f = row["fields"]
             n = f["quantity"]
