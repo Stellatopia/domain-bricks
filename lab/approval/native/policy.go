@@ -83,7 +83,7 @@ func load(raw []byte) (policy, error) {
 		return p, definition
 	}
 	var states []string
-	if json.Unmarshal(m["revision"], &p.initial.Revision) != nil || p.initial.Revision <= 0 ||
+	if json.Unmarshal(m["revision"], &p.initial.Revision) != nil || p.initial.Revision <= 0 || p.initial.Revision > 2147483647 ||
 		json.Unmarshal(m["states"], &states) != nil || states == nil || json.Unmarshal(m["edges"], &p.edges) != nil || p.edges == nil {
 		return p, definition
 	}
@@ -139,33 +139,12 @@ func scalar(x any) (any, error) {
 	return n, nil
 }
 
-// Measure the decoded condition as compact UTF-8, like the Python evaluator.
-// The key and valid operators are ASCII. Only a string literal can contain
-// characters for which encoding/json adds optional HTML or JS escapes.
-func withinLimit(key, op string, literal any) bool {
-	encoded, err := json.Marshal(map[string]any{
-		"left": key, "op": op, "right": map[string]any{"literal": literal},
-	})
-	if err != nil {
-		return false
-	}
-	size := len(encoded)
-	if value, ok := literal.(string); ok {
-		for _, r := range value {
-			switch r {
-			case '<', '>', '&':
-				size -= 5
-			case '\u2028', '\u2029':
-				size -= 3
-			}
-		}
-	}
-	return size <= 4096
-}
-
 func matches(raw []byte, facts map[string]any) (bool, error) {
 	if raw == nil || string(raw) == "null" {
 		return true, nil
+	}
+	if len(raw) > 4096 {
+		return false, condition
 	}
 	c, e := fields(raw, condition)
 	key := text(c["left"])
@@ -191,9 +170,6 @@ func matches(raw []byte, facts map[string]any) (bool, error) {
 		return false, e
 	}
 	op := text(c["op"])
-	if !withinLimit(key, op, b) {
-		return false, condition
-	}
 	switch v := a.(type) {
 	case bool:
 		if _, ok := b.(bool); !ok {

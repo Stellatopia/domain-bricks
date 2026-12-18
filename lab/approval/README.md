@@ -10,11 +10,12 @@ The result is approved at revision 1. Changing both comparison thresholds to 90
 and the revision to 2 returns rejected at revision 2. An already approved claim
 cannot be reviewed again. An explicit stay is allowed. The comparison operators
 are eq/ne for like-typed strings, booleans and signed integers, plus lt/le/gt/ge
-for integers in [-1000000, 1000000]. Use compact UTF-8 JSON within 4096 bytes per
-condition. Measure after decoding, using compact JSON with literal UTF-8 characters
-and required JSON escapes only. Optional transport escapes and whitespace do not
-count. Both suites use `condition_sizes.json` at the boundary. Use Go int, int64
-or json.Number for integer facts. Each enabled edge
+for integers in [-1000000, 1000000]. Policy revisions are independently limited to 1 through
+2147483647 to match the example consumer. Each JSON condition value is limited
+to 4096 received UTF-8 bytes. Count escapes and internal whitespace exactly
+as sent, excluding the field name and whitespace outside the value. Both
+suites use `condition_sizes.json` and `revision_cases.json` at the boundaries.
+Use Go int, int64 or json.Number for integer facts. Each enabled edge
 is tested once before a private native transition. Refusals return no new state.
 Cancellation in Go is cooperative. Python calls are synchronous.
 
