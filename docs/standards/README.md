@@ -1,21 +1,19 @@
-# Development Kit — engineering standards
+# 工程规范
 
-Status: proposed foundation revision; pending independent review and adoption.
+从任务出发，只阅读与本次改动相关的条目。条目里的示例使用合成数据。
 
-These standards apply to human and AI contributors. Adopt an explicitly reviewed revision. Product-specific design, behavior and technology decisions remain with the owning product.
-
-| Standard | Purpose |
+| 工作 | 规范 |
 | --- | --- |
-| [Repository structure](engineering/repository-structure-standard.md) | Ownership, layout and documentation placement |
-| [Documentation](engineering/documentation-standard.md) | Clear, precise and maintainable writing |
-| [Specification](engineering/specification-standard.md) | Living capability specifications |
-| [Spec-driven development](engineering/spec-driven-development.md) | Issue-to-spec-to-code-to-test delivery |
-| [GitHub management](engineering/github-management-standard.md) | Requirements, task state, review and evidence authority |
-| [Living specification template](templates/spec-template.md) | Starting structure for a module specification |
-| [Consistency review checklist](templates/spec-review-checklist.md) | Review of specification, implementation and tests |
-| [Author self-review](engineering/author-self-review-standard.md) | Candidate author readiness checks |
-| [Engineering review](engineering/review-standard.md) | Candidate common review and independent acceptance requirements |
-| [AI-generated code review](engineering/ai-generated-code-review-profile.md) | Candidate shared AI risk checks |
-| [Review tool integration](engineering/review-tool-integration.md) | Candidate adapter guidance |
+| 划分模块、确定接口与依赖 | [架构与模块边界](architecture/module-standard.md) |
+| 写 Python | [Python](languages/python-standard.md) |
+| 写测试和复跑 | [测试](engineering/testing-standard.md) |
+| 发布文档和规范 | [文档](engineering/documentation-standard.md) |
+| 检查生成代码 | [自检](engineering/ai-generated-code-review-profile.md) |
+| 处理外部内容、权限和凭据 | [安全](security/security-standard.md) |
+| 提供命令 | [CLI](interfaces/cli.md) |
+| 存文件、追踪变更 | [文件与 Git](storage/files-and-git.md) |
+| 调模型 | [模型调用](runtime/model-calls.md) |
+| 启动 Agent 和工具 | [运行时隔离](runtime/isolation.md) |
+| 比较能力 | [评测数据集](evaluation/datasets.md) |
 
-The current revision is a candidate documentation and SDD baseline for repository conformance, subject to independent approval. Previously reviewed Development Kit standards remain applicable according to their adoption status until explicitly superseded. Repository conformance preserves applicable standards and their provenance, including the Agent Development standard's stop conditions, authorization boundaries and repository-specific `AGENTS.md` references. Additional engineering standards and examples are incorporated when reviewed. A documented standard is not evidence of an executed conformance suite.
+[旧 Development Kit](archive/README.md)保留原有内容，包括历史流程、模板、示例和技术专题。固定在历史提交的规范引用仍按原提交读。
