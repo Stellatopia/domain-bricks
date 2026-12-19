@@ -1,4 +1,4 @@
-# Development Kit
+# 开发规范
 
 DomainBricks 为 Coding Agent 提供可直接执行的工程规范和基础模块。阅读[当前工程规范](README.md)，按任务选择相关条目。
 

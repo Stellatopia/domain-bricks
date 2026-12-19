@@ -1,3 +1,7 @@
+> 本目录是历史归档。
+> 以下条款不再作为现行规范。
+> 当前约定见[工程规范](../README.md)。
+
 # Development Kit — engineering standards
 
 Status: proposed foundation revision; pending independent review and adoption.
