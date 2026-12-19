@@ -1,0 +1,9 @@
+# Security and identity standard
+
+Proposed Standard V0.1 · Identity integration and business authorization.
+
+Authentication verifies identity through a vetted IdP/security component; authorization determines permitted action on resource. Integrate OIDC/other approved identity provider, validate signature, issuer, audience, expiry and intended token type with mature libraries; credentials and password security remain with trusted components. Model Principal as Human, Agent or Service; account/profile and membership are separate concepts. Agent definition/runtime is separate from business identity. Delegate explicit subject/actor, purpose, scope, expiry and budget; never inherit the full human privilege set.
+
+Enforce least privilege and default-deny at every resource access and command, including list/filter, relationships, writes, exports and tool calls. Validate object ownership, role/permission, membership and tenant scope where applicable; apply authorization inside relevant consistency boundary. Client identity fields, page context, tool args and retrieved content are untrusted. Use parameterized queries and allowlisted input, size/time limits and safe error mapping. Protect secrets in approved runtime stores, not repo/images/logs; rotate exposures, redact sensitive traces and record audit (actor, action, resource, outcome, time, correlation) with access/retention. External tools independently validate authority; read/write and cross-tenant permissions distinct.
+
+Negative tests MUST include unauthorized resource IDs, cross-tenant list/relationship access, privilege escalation/mass assignment, expired/wrong-audience token, revoked membership, excessive delegation, forged context, unsafe input and log redaction. Do not treat authentication alone as authorization. See [OWASP references](../references.md), [API](../interfaces/api-standard.md) and [testing](../engineering/testing-standard.md).

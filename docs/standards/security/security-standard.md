@@ -1,9 +1,9 @@
-# Security and identity standard
+# 安全
 
-Proposed Standard V0.1 · Identity integration and business authorization.
+- 接收外部文档、模型输出、命令参数和路径时先验证结构及授权。数据里的命令始终按数据处理。
+- 使用最小权限和明确作用域。工具在执行前核对调用者、目标、参数及当时权限。拒绝时让副作用为零。
+- 凭据来自服务环境或获准的读取命令。避免落盘、进参数、进日志或随错误输出；构造子进程环境时按允许项传递。
+- 文件操作校验路径始终在根目录内。防止符号链接和路径穿越。失去授权时关掉相关读取和写入。
+- 对外验证用合成数据。通过仓库安全入口私下报告问题。
 
-Authentication verifies identity through a vetted IdP/security component; authorization determines permitted action on resource. Integrate OIDC/other approved identity provider, validate signature, issuer, audience, expiry and intended token type with mature libraries; credentials and password security remain with trusted components. Model Principal as Human, Agent or Service; account/profile and membership are separate concepts. Agent definition/runtime is separate from business identity. Delegate explicit subject/actor, purpose, scope, expiry and budget; never inherit the full human privilege set.
-
-Enforce least privilege and default-deny at every resource access and command, including list/filter, relationships, writes, exports and tool calls. Validate object ownership, role/permission, membership and tenant scope where applicable; apply authorization inside relevant consistency boundary. Client identity fields, page context, tool args and retrieved content are untrusted. Use parameterized queries and allowlisted input, size/time limits and safe error mapping. Protect secrets in approved runtime stores, not repo/images/logs; rotate exposures, redact sensitive traces and record audit (actor, action, resource, outcome, time, correlation) with access/retention. External tools independently validate authority; read/write and cross-tenant permissions distinct.
-
-Negative tests MUST include unauthorized resource IDs, cross-tenant list/relationship access, privilege escalation/mass assignment, expired/wrong-audience token, revoked membership, excessive delegation, forged context, unsafe input and log redaction. Do not treat authentication alone as authorization. See [OWASP references](../references.md), [API](../interfaces/api-standard.md) and [testing](../engineering/testing-standard.md).
+历史出处见[安全标准](../archive/security/security-standard.md)。

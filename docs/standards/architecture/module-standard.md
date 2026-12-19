@@ -1,7 +1,10 @@
-# Module standard
+# 架构与模块边界
 
-Proposed Standard V0.1 · Applies to embedded packages, independently deployable services and libraries.
+1. 在动手前写一句用户可以验证的结果。标出拥有数据和规则的模块、外部依赖，以及失败时谁有责任回收资源。
+2. 业务规则放在域模块。HTTP、CLI、文件、数据库和模型接入用适配器封装。业务层收明确类型，避免传整个请求、环境或客户端。
+3. 模块拥有自己的状态和写入入口。跨模块经公开方法查询或提交命令。调用者不能绕过策略读写内部表或文件。
+4. 在边界校验输入，在执行副作用前重新检查授权和前置条件。可重试操作明确幂等身份及结果回收方法。
+5. 第一条用户路径先跑通。第二个真实调用者出现后，用测试确认重复语义，再提取公共能力。
+6. 为新接口定义正常结果、可恢复错误、拒绝和资源超时。对文件、HTTP、数据库等依赖使用实际适配器做至少一条集成验证。
 
-Specify module ID, bounded context, users, owned data, public operations, invariants, dependencies/versions, auth model, error contract, configuration, lifecycle, observability, upgrade policy and tests in [module design](../templates/module-design.md). Keep one reusable domain core across delivery forms; adapters map transport and deployment differences. Public API is a documented entry point; internal implementation is private. Dependency cycles and cross-module direct writes are prohibited. Prefer explicit injection at composition root and independent initialization. Establish defaults and health checks for runtime services, close resources on shutdown and document optional dependencies.
-
-Example: Membership owns joining/leaving and membership rules, exposes a versioned Join command and membership queries; other modules reference stable IDs and call that contract. An application may implement a different policy with its own core rather than bypassing the contract. Verify standalone use, compatibility, dependency/failure handling and permission-denied paths.
+历史出处见[架构规范](../archive/architecture/architecture-standard.md)和[模块规范](../archive/architecture/module-standard.md)。
