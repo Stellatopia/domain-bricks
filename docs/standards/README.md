@@ -4,11 +4,12 @@
 
 | 工作 | 规范 |
 | --- | --- |
+| 开发、返工与控制改动范围 | [最小实现](engineering/simplicity-standard.md) |
 | 划分模块、确定接口与依赖 | [架构与模块边界](architecture/module-standard.md) |
 | 写 Python | [Python](languages/python-standard.md) |
 | 写测试和复跑 | [测试](engineering/testing-standard.md) |
 | 发布文档和规范 | [文档](engineering/documentation-standard.md) |
-| 检查生成代码 | [自检](engineering/ai-generated-code-review-profile.md) |
+| 检查生成代码 | [自检与独立审阅](engineering/ai-generated-code-review-profile.md) |
 | 处理外部内容、权限和凭据 | [安全](security/security-standard.md) |
 | 提供命令 | [CLI](interfaces/cli.md) |
 | 存文件、追踪变更 | [文件与 Git](storage/files-and-git.md) |
